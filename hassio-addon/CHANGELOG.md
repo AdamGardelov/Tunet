@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.94
+
+- Adds a "Barnvakt" button ("Vakt" on the phone) left of away mode in the header. One tap turns the child guard on or off; it can be hidden under the header settings.
+
 ## 1.23.0-adam.93
 
 - The lamp tab shows the bedroom window lamps as "Fönster sovrum" under Sovrum.
