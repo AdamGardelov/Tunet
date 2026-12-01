@@ -1,7 +1,5 @@
 {
   "a11y.skipToContent": "Skip to content",
-  "away.label": "Away",
-  "away.onLabel": "Away mode on",
   "away.turnOnLabel": "Turn on away mode",
   "away.turnOffLabel": "Turn off away mode",
   "away.confirmTitle": "Pause home automations?",
@@ -1616,9 +1614,6 @@
   "light.warmthPreset.cool": "Cool",
   "quickControls.allLightsOn": "Turn all on",
   "quickControls.allLightsOff": "Turn all off",
-  "away.shortLabel": "Away",
-  "childGuard.label": "Child guard",
-  "childGuard.onLabel": "Child guard on",
   "childGuard.turnOnLabel": "Turn on child guard",
   "childGuard.turnOffLabel": "Turn off child guard",
   "childGuard.showInHeader": "Show child guard button",

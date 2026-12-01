@@ -53,7 +53,7 @@ describe('AwayModeChip', () => {
     });
   });
 
-  it('turns away mode off with one tap', () => {
+  it('turns away mode off with one tap and shows only its icon', () => {
     const callService = vi.fn().mockResolvedValue(undefined);
     render(
       <AwayModeChip
@@ -66,7 +66,8 @@ describe('AwayModeChip', () => {
 
     const chip = screen.getByTestId('away-mode-chip');
     expect(chip).toHaveAttribute('aria-pressed', 'true');
-    expect(chip).toHaveTextContent('away.onLabel');
+    expect(chip.textContent).toBe('');
+    expect(chip).toHaveAccessibleName('away.turnOffLabel');
     fireEvent.click(chip);
     expect(callService).toHaveBeenCalledWith('input_boolean', 'turn_off', {
       entity_id: 'input_boolean.bortalage',

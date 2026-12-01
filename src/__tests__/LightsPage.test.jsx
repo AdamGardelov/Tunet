@@ -486,7 +486,7 @@ describe('LightsPage area zones', () => {
 describe('LightsPage area order', () => {
   it('lists rooms in the area order from Home Assistant, rooms without area last', async () => {
     getAreas.mockResolvedValue([
-      { area_id: 'walter', name: 'Walter' },
+      { area_id: 'guest', name: 'Gästrum' },
       { area_id: 'hall', name: 'Hall' },
       { area_id: 'toa', name: 'Toa' },
     ]);
@@ -507,7 +507,7 @@ describe('LightsPage area order', () => {
           'light.spegel': light('light.spegel', 'Spegel', 'toa'),
           'light.loose': light('light.loose', 'Lös lampa'),
           'light.entre': light('light.entre', 'Entrélampa', 'hall'),
-          'light.nattlampa': light('light.nattlampa', 'Nattlampa', 'walter'),
+          'light.nattlampa': light('light.nattlampa', 'Nattlampa', 'guest'),
         }}
         callService={vi.fn()}
         conn={{}}
@@ -519,9 +519,51 @@ describe('LightsPage area order', () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Walter' })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: 'Gästrum' })).toBeInTheDocument()
     );
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual(['Walter', 'Hall', 'Toa', 'lights.noArea']);
+    expect(headings).toEqual(['Gästrum', 'Hall', 'Toa', 'lights.noArea']);
+  });
+});
+
+describe('LightsPage Walter', () => {
+  it("shows Walter's ceiling and window lamps but not the Hue room around them", async () => {
+    getAreas.mockResolvedValue([{ area_id: 'walter', name: 'Walter' }]);
+    const walterLight = (entityId, name, members) => ({
+      entity_id: entityId,
+      state: 'on',
+      attributes: {
+        friendly_name: name,
+        area_id: 'walter',
+        brightness: 255,
+        supported_color_modes: ['brightness'],
+        ...(members ? { entity_id: members } : {}),
+      },
+    });
+
+    render(
+      <LightsPage
+        entities={{
+          'light.walter_tak': walterLight('light.walter_tak', 'Tak'),
+          'light.walter_fonster': walterLight('light.walter_fonster', 'Fönster'),
+          'light.walters_rum': walterLight('light.walters_rum', 'Walters rum', [
+            'light.walter_tak',
+            'light.walter_fonster',
+          ]),
+        }}
+        callService={vi.fn()}
+        conn={{}}
+        pageSettings={{ lights: { lightsSort: 'area' } }}
+        pageId="lights"
+        savePageSetting={vi.fn()}
+        t={(key) => key}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Tak')).toBeInTheDocument();
+      expect(screen.getByText('Fönster')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Walters rum')).not.toBeInTheDocument();
   });
 });

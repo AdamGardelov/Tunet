@@ -1,7 +1,5 @@
 {
   "a11y.skipToContent": "Hoppa till innehåll",
-  "away.label": "Bortaläge",
-  "away.onLabel": "Bortaläge på",
   "away.turnOnLabel": "Slå på bortaläge",
   "away.turnOffLabel": "Stäng av bortaläge",
   "away.confirmTitle": "Pausa hemmets automationer?",
@@ -1616,9 +1614,6 @@
   "light.warmthPreset.cool": "Kall",
   "quickControls.allLightsOn": "Tänd alla",
   "quickControls.allLightsOff": "Släck alla",
-  "away.shortLabel": "Borta",
-  "childGuard.label": "Barnvakt",
-  "childGuard.onLabel": "Barnvakt på",
   "childGuard.turnOnLabel": "Slå på barnvakt",
   "childGuard.turnOffLabel": "Stäng av barnvakt",
   "childGuard.showInHeader": "Visa barnvakt-knapp",

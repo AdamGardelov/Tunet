@@ -1,7 +1,5 @@
 {
   "a11y.skipToContent": "跳转到内容",
-  "away.label": "离家",
-  "away.onLabel": "离家模式已开启",
   "away.turnOnLabel": "开启离家模式",
   "away.turnOffLabel": "关闭离家模式",
   "away.confirmTitle": "暂停家庭自动化？",
@@ -1517,9 +1515,6 @@
   "light.warmthPreset.cool": "冷光",
   "quickControls.allLightsOn": "全部打开",
   "quickControls.allLightsOff": "全部关闭",
-  "away.shortLabel": "外出",
-  "childGuard.label": "儿童看护",
-  "childGuard.onLabel": "儿童看护已开启",
   "childGuard.turnOnLabel": "开启儿童看护",
   "childGuard.turnOffLabel": "关闭儿童看护",
   "childGuard.showInHeader": "显示儿童看护按钮",

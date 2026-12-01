@@ -1,7 +1,5 @@
 {
   "a11y.skipToContent": "Saltar al contenido",
-  "away.label": "Ausente",
-  "away.onLabel": "Modo ausente activo",
   "away.turnOnLabel": "Activar modo ausente",
   "away.turnOffLabel": "Desactivar modo ausente",
   "away.confirmTitle": "¿Pausar automatizaciones?",
@@ -1616,9 +1614,6 @@
   "light.warmthPreset.cool": "Frío",
   "quickControls.allLightsOn": "Encender todas",
   "quickControls.allLightsOff": "Apagar todas",
-  "away.shortLabel": "Fuera",
-  "childGuard.label": "Vigilancia infantil",
-  "childGuard.onLabel": "Vigilancia infantil activa",
   "childGuard.turnOnLabel": "Activar vigilancia infantil",
   "childGuard.turnOffLabel": "Desactivar vigilancia infantil",
   "childGuard.showInHeader": "Mostrar botón de vigilancia infantil",

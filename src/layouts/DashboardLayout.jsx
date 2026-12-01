@@ -218,8 +218,8 @@ export default function DashboardLayout(props) {
       {(pagesConfig.header || []).map((id) => personStatus(id))}
       {(childGuardEntityId || awayEntityId) && (
         <div className={`flex items-center gap-2 ${isMobile ? 'ml-auto' : ''}`}>
-          {childGuardEntityId && <ChildGuardChip {...childGuardProps} compact={isMobile} />}
-          {awayEntityId && <AwayModeChip {...awayProps} compact={isMobile} />}
+          {childGuardEntityId && <ChildGuardChip {...childGuardProps} />}
+          {awayEntityId && <AwayModeChip {...awayProps} />}
         </div>
       )}
       {editMode && (

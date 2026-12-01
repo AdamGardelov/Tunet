@@ -11,7 +11,6 @@ const CONFIRM_TIMEOUT_MS = 5000;
  * @property {any} [entity]
  * @property {(domain: string, service: string, data?: object) => any} [callService]
  * @property {(key: string) => string} t
- * @property {boolean} [compact] short "Borta" label, for the phone header
  */
 const useAwayToggle = (entityId, entity, callService) => {
   const { getStatus, runAction } = useActionFeedback();
@@ -28,11 +27,11 @@ const useAwayToggle = (entityId, entity, callService) => {
 };
 
 /**
- * Header chip for away mode. Turning it on asks for a quick confirmation,
+ * Icon-only header chip for away mode. Turning it on asks for a quick confirmation,
  * since it pauses automations across the house; turning it off is one tap.
  */
 /** @param {AwayModeProps} props */
-function AwayModeChipView({ entityId, entity, callService, t, compact = false }) {
+function AwayModeChipView({ entityId, entity, callService, t }) {
   const { isOn, unavailable, status, setAway } = useAwayToggle(entityId, entity, callService);
   const [confirming, setConfirming] = useState(false);
 
@@ -89,8 +88,9 @@ function AwayModeChipView({ entityId, entity, callService, t, compact = false })
       disabled={unavailable || status === 'pending'}
       aria-pressed={isOn}
       aria-label={isOn ? t('away.turnOffLabel') : t('away.turnOnLabel')}
+      title={isOn ? t('away.turnOffLabel') : t('away.turnOnLabel')}
       data-testid="away-mode-chip"
-      className={`flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 ${
+      className={`flex min-h-11 w-11 items-center justify-center rounded-full border text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 ${
         isOn
           ? 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning-fg)]'
           : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]'
@@ -101,7 +101,6 @@ function AwayModeChipView({ entityId, entity, callService, t, compact = false })
       ) : (
         <ActionFeedbackIndicator status={status} className="h-4 w-4" />
       )}
-      <span>{compact ? t('away.shortLabel') : isOn ? t('away.onLabel') : t('away.label')}</span>
     </button>
   );
 }

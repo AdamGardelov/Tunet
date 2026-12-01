@@ -39,6 +39,7 @@ const DEFAULT_AREA_LIGHT_ALLOWLIST = {
   Matsal: new Set(['Tak']),
   Sovrum: new Set(['Adam sänglampa', 'Emma sänglampa', 'Tak', 'Fönster sovrum']),
   Vardagsrum: new Set(['Tak', 'Fönster', 'LP']),
+  Walter: new Set(['Tak', 'Fönster']),
 };
 
 const SORT_OPTIONS = [

@@ -1,7 +1,5 @@
 {
   "a11y.skipToContent": "Hopp til innhold",
-  "away.label": "Bortemodus",
-  "away.onLabel": "Bortemodus på",
   "away.turnOnLabel": "Slå på bortemodus",
   "away.turnOffLabel": "Slå av bortemodus",
   "away.confirmTitle": "Sette automasjoner på pause?",
@@ -1616,9 +1614,6 @@
   "light.warmthPreset.cool": "Kald",
   "quickControls.allLightsOn": "Slå på alle",
   "quickControls.allLightsOff": "Slå av alle",
-  "away.shortLabel": "Borte",
-  "childGuard.label": "Barnevakt",
-  "childGuard.onLabel": "Barnevakt på",
   "childGuard.turnOnLabel": "Slå på barnevakt",
   "childGuard.turnOffLabel": "Slå av barnevakt",
   "childGuard.showInHeader": "Vis barnevakt-knapp",

@@ -1,7 +1,5 @@
 {
   "a11y.skipToContent": "Passer au contenu",
-  "away.label": "Absent",
-  "away.onLabel": "Mode absent activé",
   "away.turnOnLabel": "Activer le mode absent",
   "away.turnOffLabel": "Désactiver le mode absent",
   "away.confirmTitle": "Suspendre les automatisations ?",
@@ -1616,9 +1614,6 @@
   "light.warmthPreset.cool": "Froid",
   "quickControls.allLightsOn": "Tout allumer",
   "quickControls.allLightsOff": "Tout éteindre",
-  "away.shortLabel": "Absent",
-  "childGuard.label": "Surveillance enfant",
-  "childGuard.onLabel": "Surveillance enfant activée",
   "childGuard.turnOnLabel": "Activer la surveillance enfant",
   "childGuard.turnOffLabel": "Désactiver la surveillance enfant",
   "childGuard.showInHeader": "Afficher le bouton de surveillance enfant",

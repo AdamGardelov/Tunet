@@ -1,7 +1,5 @@
 {
   "a11y.skipToContent": "Zum Inhalt springen",
-  "away.label": "Abwesend",
-  "away.onLabel": "Abwesend aktiv",
   "away.turnOnLabel": "Abwesenheitsmodus einschalten",
   "away.turnOffLabel": "Abwesenheitsmodus ausschalten",
   "away.confirmTitle": "Automationen pausieren?",
@@ -1616,9 +1614,6 @@
   "light.warmthPreset.cool": "Kühl",
   "quickControls.allLightsOn": "Alle einschalten",
   "quickControls.allLightsOff": "Alle ausschalten",
-  "away.shortLabel": "Weg",
-  "childGuard.label": "Kinderschutz",
-  "childGuard.onLabel": "Kinderschutz an",
   "childGuard.turnOnLabel": "Kinderschutz einschalten",
   "childGuard.turnOffLabel": "Kinderschutz ausschalten",
   "childGuard.showInHeader": "Kinderschutz-Schaltfläche anzeigen",

@@ -9,15 +9,14 @@ import ActionFeedbackIndicator from './ActionFeedbackIndicator';
  * @property {any} [entity]
  * @property {(domain: string, service: string, data?: object) => any} [callService]
  * @property {(key: string) => string} t
- * @property {boolean} [compact] icon only, so it fits beside the people on a phone
  */
 
 /**
- * Header chip for the child guard, next to away mode. One tap turns it on or
+ * Icon-only header chip for the child guard, next to away mode. One tap turns it on or
  * off: unlike away mode it pauses nothing, so it needs no confirmation.
  */
 /** @param {ChildGuardProps} props */
-function ChildGuardChipView({ entityId, entity, callService, t, compact = false }) {
+function ChildGuardChipView({ entityId, entity, callService, t }) {
   const { getStatus, runAction } = useActionFeedback();
   const status = getStatus('childGuard');
   const isOn = entity?.state === 'on';
@@ -39,8 +38,9 @@ function ChildGuardChipView({ entityId, entity, callService, t, compact = false 
       disabled={unavailable || status === 'pending'}
       aria-pressed={isOn}
       aria-label={isOn ? t('childGuard.turnOffLabel') : t('childGuard.turnOnLabel')}
+      title={isOn ? t('childGuard.turnOffLabel') : t('childGuard.turnOnLabel')}
       data-testid="child-guard-chip"
-      className={`flex min-h-11 items-center gap-2 rounded-full border text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 ${compact ? 'w-11 justify-center' : 'px-3.5'} ${
+      className={`flex min-h-11 w-11 items-center justify-center rounded-full border text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 ${
         isOn
           ? 'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info-fg)]'
           : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]'
@@ -51,7 +51,6 @@ function ChildGuardChipView({ entityId, entity, callService, t, compact = false 
       ) : (
         <ActionFeedbackIndicator status={status} className="h-4 w-4" />
       )}
-      {!compact && <span>{isOn ? t('childGuard.onLabel') : t('childGuard.label')}</span>}
     </button>
   );
 }
