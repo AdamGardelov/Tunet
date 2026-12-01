@@ -421,6 +421,13 @@ function LightsPage({ entities, callService, conn, pageSettings, pageId, savePag
     return map;
   }, [areas]);
 
+  // Rooms follow the area order set in Home Assistant
+  const areaOrder = useMemo(() => {
+    const order = new Map();
+    areas.forEach((a, index) => order.set(a.name || a.area_id, index));
+    return order;
+  }, [areas]);
+
   // Persist sort preference
   const handleSortChange = useCallback(
     (mode) => {
@@ -588,7 +595,12 @@ function LightsPage({ entities, callService, conn, pageSettings, pageId, savePag
       area: (a, b) => {
         const aArea = getAreaName(a) || '\uffff';
         const bArea = getAreaName(b) || '\uffff';
-        if (aArea !== bArea) return aArea.localeCompare(bArea);
+        if (aArea !== bArea) {
+          const aIndex = areaOrder.get(aArea) ?? Infinity;
+          const bIndex = areaOrder.get(bArea) ?? Infinity;
+          if (aIndex !== bIndex) return aIndex - bIndex;
+          return aArea.localeCompare(bArea);
+        }
         const aOn = a.state === 'on' ? 0 : 1;
         const bOn = b.state === 'on' ? 0 : 1;
         if (aOn !== bOn) return aOn - bOn;
@@ -607,7 +619,7 @@ function LightsPage({ entities, callService, conn, pageSettings, pageId, savePag
     };
     list.sort(sorters[sortMode] || sorters['status']);
     return list;
-  }, [filteredLights, sortMode, getAreaName]);
+  }, [filteredLights, sortMode, getAreaName, areaOrder]);
 
   const findAreaGroup = useCallback((lights, areaName) => {
     const normalizedArea = areaName.trim().toLocaleLowerCase();

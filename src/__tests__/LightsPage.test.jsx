@@ -470,3 +470,46 @@ describe('LightsPage area zones', () => {
     expect(screen.queryByRole('button', { name: /^Vardagsrum:/ })).not.toBeInTheDocument();
   });
 });
+
+describe('LightsPage area order', () => {
+  it('lists rooms in the area order from Home Assistant, rooms without area last', async () => {
+    getAreas.mockResolvedValue([
+      { area_id: 'walter', name: 'Walter' },
+      { area_id: 'hall', name: 'Hall' },
+      { area_id: 'toa', name: 'Toa' },
+    ]);
+    const light = (entityId, name, areaId) => ({
+      entity_id: entityId,
+      state: 'on',
+      attributes: {
+        friendly_name: name,
+        ...(areaId ? { area_id: areaId } : {}),
+        brightness: 255,
+        supported_color_modes: ['brightness'],
+      },
+    });
+
+    render(
+      <LightsPage
+        entities={{
+          'light.spegel': light('light.spegel', 'Spegel', 'toa'),
+          'light.loose': light('light.loose', 'Lös lampa'),
+          'light.entre': light('light.entre', 'Entrélampa', 'hall'),
+          'light.nattlampa': light('light.nattlampa', 'Nattlampa', 'walter'),
+        }}
+        callService={vi.fn()}
+        conn={{}}
+        pageSettings={{ lights: { lightsSort: 'area' } }}
+        pageId="lights"
+        savePageSetting={vi.fn()}
+        t={(key) => key}
+      />
+    );
+
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: 'Walter' })).toBeInTheDocument()
+    );
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(['Walter', 'Hall', 'Toa', 'lights.noArea']);
+  });
+});
