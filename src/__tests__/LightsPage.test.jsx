@@ -82,6 +82,11 @@ describe('LightsPage', () => {
           'light.adam_bed': bedroomLight('light.adam_bed', 'Adam sänglampa'),
           'light.emma_bed': bedroomLight('light.emma_bed', 'Emma sänglampa'),
           'light.ceiling': bedroomLight('light.ceiling', 'Tak'),
+          'light.window1': bedroomLight('light.window1', 'Fönster1'),
+          'light.window2': bedroomLight('light.window2', 'Fönster2'),
+          'light.windows': bedroomLight('light.windows', 'Fönster sovrum', {
+            entity_id: ['light.window1', 'light.window2'],
+          }),
           'light.bedroom': bedroomLight('light.bedroom', 'Sovrum', {
             entity_id: ['light.adam_bed', 'light.emma_bed', 'light.ceiling'],
           }),
@@ -108,6 +113,8 @@ describe('LightsPage', () => {
       expect(screen.getByText('Adam sänglampa')).toBeInTheDocument();
       expect(screen.getByText('Emma sänglampa')).toBeInTheDocument();
       expect(screen.getByText('Tak')).toBeInTheDocument();
+      expect(screen.getByText('Fönster sovrum')).toBeInTheDocument();
+      expect(screen.queryByText('Fönster1')).not.toBeInTheDocument();
       expect(screen.queryByText('Walles kamera Floodlight (Timed)')).not.toBeInTheDocument();
       expect(screen.queryByText('Sovrum', { selector: 'p' })).not.toBeInTheDocument();
     });

@@ -37,7 +37,7 @@ const DEFAULT_AREA_LIGHT_ALLOWLIST = {
   Kontor: new Set(['Jordglob', 'Tak', 'Skrivbord', 'Fönster']),
   Kök: new Set(['Köksfönster', 'Taklampa']),
   Matsal: new Set(['Tak']),
-  Sovrum: new Set(['Adam sänglampa', 'Emma sänglampa', 'Tak']),
+  Sovrum: new Set(['Adam sänglampa', 'Emma sänglampa', 'Tak', 'Fönster sovrum']),
   Vardagsrum: new Set(['Tak', 'Fönster', 'LP']),
 };
 
