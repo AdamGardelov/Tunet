@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.95
+
+- On the phone the Barnvakt button shows only its icon, so the people, Barnvakt and Borta fit on one row.
+
 ## 1.23.0-adam.94
 
 - Adds a "Barnvakt" button ("Vakt" on the phone) left of away mode in the header. One tap turns the child guard on or off; it can be hidden under the header settings.
