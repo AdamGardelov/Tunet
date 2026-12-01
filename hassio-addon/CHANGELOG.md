@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.92
+
+- The lamp tab shows the kitchen ceiling lamp ("Taklampa") under Kök and the window lamp ("Fönster") that moved to the office.
+
 ## 1.23.0-adam.91
 
 - The lamp tab lists rooms in the order set in Home Assistant (drag the areas there), instead of alphabetically.
