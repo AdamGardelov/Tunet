@@ -225,6 +225,7 @@ describe('LightsPage', () => {
             'light.kitchen_window',
           ]),
           'light.kitchen_window': kitchenLight('light.kitchen_window', 'Köksfönster'),
+          'light.kitchen_ceiling': kitchenLight('light.kitchen_ceiling', 'Taklampa'),
         }}
         callService={vi.fn()}
         conn={{}}
@@ -239,6 +240,7 @@ describe('LightsPage', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Köksfönster')).toBeInTheDocument();
+      expect(screen.getByText('Taklampa')).toBeInTheDocument();
       expect(screen.queryByText('Kök', { selector: 'p' })).not.toBeInTheDocument();
       expect(screen.queryByText('Kök: Fönster')).not.toBeInTheDocument();
       expect(
@@ -267,10 +269,12 @@ describe('LightsPage', () => {
           'light.globe': officeLight('light.globe', 'Jordglob'),
           'light.ceiling': officeLight('light.ceiling', 'Tak'),
           'light.desk': officeLight('light.desk', 'Skrivbord'),
+          'light.window': officeLight('light.window', 'Fönster'),
           'light.office': officeLight('light.office', 'Kontor', [
             'light.globe',
             'light.ceiling',
             'light.desk',
+            'light.window',
           ]),
           'light.ceiling_zone': officeLight('light.ceiling_zone', 'Tak', ['light.ceiling']),
           'light.desk_zone': officeLight('light.desk_zone', 'Skrivbord', ['light.desk']),
@@ -288,6 +292,7 @@ describe('LightsPage', () => {
       expect(screen.getByText('Jordglob')).toBeInTheDocument();
       expect(screen.getAllByText('Tak')).toHaveLength(1);
       expect(screen.getAllByText('Skrivbord')).toHaveLength(1);
+      expect(screen.getByText('Fönster')).toBeInTheDocument();
       expect(screen.queryByText('Kontor', { selector: 'p' })).not.toBeInTheDocument();
     });
   });

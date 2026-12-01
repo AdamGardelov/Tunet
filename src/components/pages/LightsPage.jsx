@@ -34,8 +34,8 @@ const WARMTH_DISABLED_LIGHT_NAMES = new Set(['Köksfönster']);
 // group (e.g. "Fönster" in Vardagsrum covers Fönster1 and Fönster2): it is
 // then shown as one light and its members stay hidden.
 const DEFAULT_AREA_LIGHT_ALLOWLIST = {
-  Kontor: new Set(['Jordglob', 'Tak', 'Skrivbord']),
-  Kök: new Set(['Köksfönster']),
+  Kontor: new Set(['Jordglob', 'Tak', 'Skrivbord', 'Fönster']),
+  Kök: new Set(['Köksfönster', 'Taklampa']),
   Matsal: new Set(['Tak']),
   Sovrum: new Set(['Adam sänglampa', 'Emma sänglampa', 'Tak']),
   Vardagsrum: new Set(['Tak', 'Fönster', 'LP']),
