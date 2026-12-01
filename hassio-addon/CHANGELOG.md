@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.91
+
+- The lamp tab lists rooms in the order set in Home Assistant (drag the areas there), instead of alphabetically.
+
 ## 1.23.0-adam.90
 
 - Quick controls cards can hold script and scene buttons (a tap runs them) and short names per card, so the bed lamp card can read "Adam", "Emma" and "Kväll".
