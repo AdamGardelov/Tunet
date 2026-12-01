@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0-adam.96
+
+- Barnvakt and Borta in the header show only their icons, on the phone and on larger screens; the action shows as a tooltip.
+- The lamp tab shows Walter's Tak and Fönster without the Hue room "Walters rum".
+
 ## 1.23.0-adam.95
 
 - On the phone the Barnvakt button shows only its icon, so the people, Barnvakt and Borta fit on one row.
