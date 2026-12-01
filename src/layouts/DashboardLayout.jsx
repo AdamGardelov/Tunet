@@ -12,6 +12,8 @@ import DashboardGrid from '../rendering/DashboardGrid';
 import PinLockModal from '../components/ui/PinLockModal';
 import { AwayModeChip } from '../components/ui/AwayModeControl';
 import { resolveAwayModeEntityId } from '../utils/awayMode';
+import { ChildGuardChip } from '../components/ui/ChildGuardControl';
+import { resolveChildGuardEntityId } from '../utils/childGuard';
 import { useConfig } from '../contexts';
 import { getLocaleForLanguage } from '../i18n';
 
@@ -180,6 +182,14 @@ export default function DashboardLayout(props) {
     : null;
   const awayEntity = awayEntityId ? entities[awayEntityId] : null;
   const awayProps = { entityId: awayEntityId, entity: awayEntity, callService, t };
+  const childGuardEntityId =
+    headerSettings?.showChildGuard !== false ? resolveChildGuardEntityId(entities) : null;
+  const childGuardProps = {
+    entityId: childGuardEntityId,
+    entity: childGuardEntityId ? entities[childGuardEntityId] : null,
+    callService,
+    t,
+  };
 
   // Phone header, as in the design: date and page title, then people and away mode.
   const { language } = useConfig();
@@ -206,9 +216,10 @@ export default function DashboardLayout(props) {
       className={`flex min-w-0 flex-wrap items-center gap-2.5 ${isMobile ? 'w-full justify-start gap-2 empty:hidden' : ''}`}
     >
       {(pagesConfig.header || []).map((id) => personStatus(id))}
-      {awayEntityId && (
-        <div className={isMobile ? 'ml-auto' : ''}>
-          <AwayModeChip {...awayProps} compact={isMobile} />
+      {(childGuardEntityId || awayEntityId) && (
+        <div className={`flex items-center gap-2 ${isMobile ? 'ml-auto' : ''}`}>
+          {childGuardEntityId && <ChildGuardChip {...childGuardProps} compact={isMobile} />}
+          {awayEntityId && <AwayModeChip {...awayProps} compact={isMobile} />}
         </div>
       )}
       {editMode && (

@@ -190,6 +190,7 @@
  * @property {boolean} showPagePillLabelsOnMobile
  * @property {boolean} [showAwayMode]
  * @property {string} [awayModeEntityId]
+ * @property {boolean} [showChildGuard]
  * @property {'left' | 'center' | 'right'} mobileAlignment
  */
 
