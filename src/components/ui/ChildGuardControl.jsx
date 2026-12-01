@@ -9,7 +9,7 @@ import ActionFeedbackIndicator from './ActionFeedbackIndicator';
  * @property {any} [entity]
  * @property {(domain: string, service: string, data?: object) => any} [callService]
  * @property {(key: string) => string} t
- * @property {boolean} [compact] short "Vakt" label, for the phone header
+ * @property {boolean} [compact] icon only, so it fits beside the people on a phone
  */
 
 /**
@@ -40,7 +40,7 @@ function ChildGuardChipView({ entityId, entity, callService, t, compact = false 
       aria-pressed={isOn}
       aria-label={isOn ? t('childGuard.turnOffLabel') : t('childGuard.turnOnLabel')}
       data-testid="child-guard-chip"
-      className={`flex min-h-11 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 ${
+      className={`flex min-h-11 items-center gap-2 rounded-full border text-sm font-semibold transition-all active:scale-95 disabled:opacity-50 ${compact ? 'w-11 justify-center' : 'px-3.5'} ${
         isOn
           ? 'border-[var(--status-info-border)] bg-[var(--status-info-bg)] text-[var(--status-info-fg)]'
           : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]'
@@ -51,13 +51,7 @@ function ChildGuardChipView({ entityId, entity, callService, t, compact = false 
       ) : (
         <ActionFeedbackIndicator status={status} className="h-4 w-4" />
       )}
-      <span>
-        {compact
-          ? t('childGuard.shortLabel')
-          : isOn
-            ? t('childGuard.onLabel')
-            : t('childGuard.label')}
-      </span>
+      {!compact && <span>{isOn ? t('childGuard.onLabel') : t('childGuard.label')}</span>}
     </button>
   );
 }

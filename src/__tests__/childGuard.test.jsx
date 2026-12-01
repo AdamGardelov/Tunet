@@ -38,7 +38,7 @@ describe('ChildGuardChip', () => {
     });
   });
 
-  it('turns it off with one tap and uses the short label on the phone', () => {
+  it('turns it off with one tap and shows only its icon on the phone', () => {
     const callService = vi.fn().mockResolvedValue(undefined);
     render(
       <ChildGuardChip
@@ -52,7 +52,8 @@ describe('ChildGuardChip', () => {
 
     const chip = screen.getByTestId('child-guard-chip');
     expect(chip).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('childGuard.shortLabel')).toBeInTheDocument();
+    expect(chip.textContent).toBe('');
+    expect(chip).toHaveAccessibleName('childGuard.turnOffLabel');
     fireEvent.click(chip);
     expect(callService).toHaveBeenCalledWith('input_boolean', 'turn_off', {
       entity_id: 'input_boolean.barnvakt',

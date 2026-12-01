@@ -1619,7 +1619,6 @@
   "away.shortLabel": "Absent",
   "childGuard.label": "Surveillance enfant",
   "childGuard.onLabel": "Surveillance enfant activée",
-  "childGuard.shortLabel": "Veille",
   "childGuard.turnOnLabel": "Activer la surveillance enfant",
   "childGuard.turnOffLabel": "Désactiver la surveillance enfant",
   "childGuard.showInHeader": "Afficher le bouton de surveillance enfant",
