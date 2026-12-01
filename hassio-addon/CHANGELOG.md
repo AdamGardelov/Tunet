@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.93
+
+- The lamp tab shows the bedroom window lamps as "Fönster sovrum" under Sovrum.
+
 ## 1.23.0-adam.92
 
 - The lamp tab shows the kitchen ceiling lamp ("Taklampa") under Kök and the window lamp ("Fönster") that moved to the office.
