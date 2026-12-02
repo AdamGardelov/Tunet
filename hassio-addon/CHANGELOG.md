@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.97
+
+- Vädring has an icon button in the header, next to Barnvakt and Borta.
+
 ## 1.23.0-adam.96
 
 - Barnvakt and Borta in the header show only their icons, on the phone and on larger screens; the action shows as a tooltip.
