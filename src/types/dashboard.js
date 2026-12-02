@@ -191,6 +191,7 @@
  * @property {boolean} [showAwayMode]
  * @property {string} [awayModeEntityId]
  * @property {boolean} [showChildGuard]
+ * @property {boolean} [showAiring]
  * @property {'left' | 'center' | 'right'} mobileAlignment
  */
 

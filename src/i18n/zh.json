@@ -1523,5 +1523,8 @@
   "media.remote.left": "Left",
   "media.remote.right": "Right",
   "media.remote.ok": "OK",
-  "quickControls.run": "运行"
+  "quickControls.run": "运行",
+  "airing.turnOnLabel": "开启通风",
+  "airing.turnOffLabel": "关闭通风",
+  "airing.showInHeader": "显示通风按钮"
 }

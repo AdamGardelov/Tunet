@@ -1622,5 +1622,8 @@
   "media.remote.left": "Left",
   "media.remote.right": "Right",
   "media.remote.ok": "OK",
-  "quickControls.run": "Ejecutar"
+  "quickControls.run": "Ejecutar",
+  "airing.turnOnLabel": "Activar ventilación",
+  "airing.turnOffLabel": "Desactivar ventilación",
+  "airing.showInHeader": "Mostrar botón de ventilación"
 }

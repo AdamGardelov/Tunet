@@ -13,7 +13,9 @@ import PinLockModal from '../components/ui/PinLockModal';
 import { AwayModeChip } from '../components/ui/AwayModeControl';
 import { resolveAwayModeEntityId } from '../utils/awayMode';
 import { ChildGuardChip } from '../components/ui/ChildGuardControl';
+import { AiringChip } from '../components/ui/AiringControl';
 import { resolveChildGuardEntityId } from '../utils/childGuard';
+import { resolveAiringEntityId } from '../utils/airing';
 import { useConfig } from '../contexts';
 import { getLocaleForLanguage } from '../i18n';
 
@@ -191,6 +193,15 @@ export default function DashboardLayout(props) {
     t,
   };
 
+  const airingEntityId =
+    headerSettings?.showAiring !== false ? resolveAiringEntityId(entities) : null;
+  const airingProps = {
+    entityId: airingEntityId,
+    entity: airingEntityId ? entities[airingEntityId] : null,
+    callService,
+    t,
+  };
+
   // Phone header, as in the design: date and page title, then people and away mode.
   const { language } = useConfig();
   const mobileDate = (() => {
@@ -213,11 +224,12 @@ export default function DashboardLayout(props) {
 
   const personHeader = (
     <div
-      className={`flex min-w-0 flex-wrap items-center gap-2.5 ${isMobile ? 'w-full justify-start gap-2 empty:hidden' : ''}`}
+      className={`flex min-w-0 flex-wrap items-center ${isMobile ? 'w-full justify-start gap-1.5 empty:hidden' : 'gap-2.5'}`}
     >
       {(pagesConfig.header || []).map((id) => personStatus(id))}
-      {(childGuardEntityId || awayEntityId) && (
-        <div className={`flex items-center gap-2 ${isMobile ? 'ml-auto' : ''}`}>
+      {(airingEntityId || childGuardEntityId || awayEntityId) && (
+        <div className={`flex items-center ${isMobile ? 'ml-auto gap-1.5' : 'gap-2'}`}>
+          {airingEntityId && <AiringChip {...airingProps} />}
           {childGuardEntityId && <ChildGuardChip {...childGuardProps} />}
           {awayEntityId && <AwayModeChip {...awayProps} />}
         </div>
