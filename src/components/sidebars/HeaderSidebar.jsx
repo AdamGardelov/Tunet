@@ -447,6 +447,11 @@ export default function HeaderSidebar({
             style={{ borderColor: 'var(--glass-border)' }}
           >
             <Toggle
+              label={t('airing.showInHeader')}
+              value={setting('showAiring', true)}
+              onChange={(v) => update('showAiring', v)}
+            />
+            <Toggle
               label={t('childGuard.showInHeader')}
               value={setting('showChildGuard', true)}
               onChange={(v) => update('showChildGuard', v)}

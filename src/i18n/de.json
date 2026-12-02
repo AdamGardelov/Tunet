@@ -1622,5 +1622,8 @@
   "media.remote.left": "Left",
   "media.remote.right": "Right",
   "media.remote.ok": "OK",
-  "quickControls.run": "Ausführen"
+  "quickControls.run": "Ausführen",
+  "airing.turnOnLabel": "Lüften einschalten",
+  "airing.turnOffLabel": "Lüften ausschalten",
+  "airing.showInHeader": "Lüften-Schaltfläche anzeigen"
 }

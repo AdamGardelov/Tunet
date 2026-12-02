@@ -1622,5 +1622,8 @@
   "media.remote.left": "Left",
   "media.remote.right": "Right",
   "media.remote.ok": "OK",
-  "quickControls.run": "Run"
+  "quickControls.run": "Run",
+  "airing.turnOnLabel": "Turn on airing",
+  "airing.turnOffLabel": "Turn off airing",
+  "airing.showInHeader": "Show airing button"
 }

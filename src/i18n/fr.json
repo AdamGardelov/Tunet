@@ -1622,5 +1622,8 @@
   "media.remote.left": "Left",
   "media.remote.right": "Right",
   "media.remote.ok": "OK",
-  "quickControls.run": "Lancer"
+  "quickControls.run": "Lancer",
+  "airing.turnOnLabel": "Activer l'aération",
+  "airing.turnOffLabel": "Désactiver l'aération",
+  "airing.showInHeader": "Afficher le bouton d'aération"
 }

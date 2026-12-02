@@ -1622,5 +1622,8 @@
   "media.remote.left": "Left",
   "media.remote.right": "Right",
   "media.remote.ok": "OK",
-  "quickControls.run": "Køyr"
+  "quickControls.run": "Køyr",
+  "airing.turnOnLabel": "Slå på lufting",
+  "airing.turnOffLabel": "Slå av lufting",
+  "airing.showInHeader": "Vis lufteknapp"
 }

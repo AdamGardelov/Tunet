@@ -71,7 +71,7 @@ const PersonStatus = ({
           onOpenPerson(id);
         }
       }}
-      className={`group relative flex items-center rounded-full border border-[var(--glass-border)] bg-[var(--card-bg)] transition-all duration-500 hover:bg-[var(--glass-bg)] sm:border-transparent sm:bg-white/[0.02] ${avatarOnly ? 'gap-1 py-1 pr-1.5 pl-1' : 'gap-2.5 py-1.5 pr-3.5 pl-1.5 sm:gap-3 sm:pr-5'}`}
+      className={`group relative flex items-center rounded-full border border-[var(--glass-border)] bg-[var(--card-bg)] transition-all duration-500 hover:bg-[var(--glass-bg)] sm:border-transparent sm:bg-white/[0.02] ${avatarOnly ? 'gap-1 py-1 pr-1.5 pl-1' : 'gap-2 py-1.5 pr-2.5 pl-1.5 sm:gap-3 sm:pr-5'}`}
       style={{
         boxShadow: isHome ? '0 0 20px rgba(34, 197, 94, 0.05)' : 'none',
         cursor: editMode ? 'default' : 'pointer',
