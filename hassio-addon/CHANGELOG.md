@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.108
+
+- Tunet reloads itself when a new version has been installed, the next time the app comes back to the foreground, so the phone app no longer keeps running an old version.
+
 ## 1.23.0-adam.107
 
 - "Att ordna" no longer reminds you to charge the car; car warnings such as tyre pressure stay.
