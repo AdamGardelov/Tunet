@@ -94,7 +94,6 @@ describe('buildHomeTasks', () => {
       'problem:binary_sensor.ceed_tire_pressure_all',
       'battery:sensor.kontor_tak_batteri',
       'car:sensor.ceed_ev_battery_level',
-      'part:sensor.dammit_filtertid_kvar',
       'repairs:hue.x',
       'update:update.home_assistant_core_update:2026.12.1',
       'offline:d-garderob',
@@ -103,8 +102,8 @@ describe('buildHomeTasks', () => {
     expect(byKind.battery.title.vars).toEqual({ name: 'Kontor tak' });
     expect(byKind.battery.urgent).toBe(true);
     expect(byKind.car.title.vars).toEqual({ name: 'CEED' });
-    expect(byKind.part.title.vars).toEqual({ device: 'Dammit', part: 'filtret' });
-    expect(byKind.part.detail).toEqual({ key: 'homeTasks.left.days', vars: { count: 4 } });
+    // 107 h of cleaning left on the filter is months away.
+    expect(byKind.part).toBeUndefined();
     expect(byKind.offline.title).toEqual({
       key: 'homeTasks.offlineOne',
       vars: { name: 'Sensor garderob' },
@@ -130,12 +129,37 @@ describe('buildHomeTasks', () => {
     expect(hidden.map((task) => task.kind)).not.toContain('battery');
   });
 
+  it('shows vacuum parts in their last hours of cleaning', () => {
+    const part = (id, name, hours) =>
+      state(id, hours, { friendly_name: name, unit_of_measurement: 'h' });
+    const tasks = buildHomeTasks({
+      'sensor.dammit_filtertid_kvar': part(
+        'sensor.dammit_filtertid_kvar',
+        'Dammit Återstående tid för filtret',
+        12.4
+      ),
+      'sensor.dammit_sidoborste_tid_kvar': part(
+        'sensor.dammit_sidoborste_tid_kvar',
+        'Dammit Återstående tid för sidoborsten',
+        157
+      ),
+      'sensor.dammit_sensor_tid_kvar': part(
+        'sensor.dammit_sensor_tid_kvar',
+        'Dammit Återstående tid för sensorn',
+        20
+      ),
+    });
+    expect(tasks.map((task) => task.key)).toEqual(['part:sensor.dammit_filtertid_kvar']);
+    expect(tasks[0].title.vars).toEqual({ device: 'Dammit', part: 'filtret' });
+    expect(tasks[0].detail).toEqual({ key: 'homeTasks.left.usage', vars: { count: 12 } });
+  });
+
   it('names things the way a person would', () => {
     expect(batteryDeviceName('Hall knapp Batteri')).toBe('Hall knapp');
     expect(batteryDeviceName('Door sensor Battery level')).toBe('Door sensor');
     expect(splitPartName('Robo Filter time left')).toEqual({ device: 'Robo', part: 'Filter' });
     const [clean] = buildHomeTasks({
-      'sensor.dammit_sensor_tid_kvar': state('sensor.dammit_sensor_tid_kvar', 20, {
+      'sensor.dammit_sensor_tid_kvar': state('sensor.dammit_sensor_tid_kvar', 2, {
         friendly_name: 'Dammit Återstående tid för sensorn',
         unit_of_measurement: 'h',
       }),
