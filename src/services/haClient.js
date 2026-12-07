@@ -2,6 +2,47 @@
 // All functions assume a valid Home Assistant connection `conn`
 // via home-assistant-js-websocket createConnection.
 
+/** home-assistant-js-websocket's code for a command cut off by a dropped socket. */
+const ERR_CONNECTION_LOST = 3;
+
+/** True when a command failed because the connection dropped, not because HA said no. */
+export function isConnectionLostError(error) {
+  return (
+    error === ERR_CONNECTION_LOST ||
+    error?.code === ERR_CONNECTION_LOST ||
+    error?.error?.code === ERR_CONNECTION_LOST
+  );
+}
+
+// Calls that end in the same state when sent twice. A toggle, a button press
+// or a script run must not be repeated.
+const RESENDABLE_SERVICE =
+  /^(turn_on|turn_off|set_[a-z_]+|select_option|open_cover|close_cover|stop_cover|lock|unlock|volume_set|volume_mute)$/;
+
+/** @param {string} domain @param {string} service */
+export const isResendableService = (domain, service) =>
+  domain !== 'script' && RESENDABLE_SERVICE.test(service);
+
+/**
+ * Resolve once the connection is open again (it reconnects on its own).
+ * @param {any} conn
+ * @param {number} [timeoutMs]
+ */
+export function waitForConnection(conn, timeoutMs = 8000) {
+  if (!conn || conn.connected) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const done = (ok) => {
+      clearTimeout(timer);
+      conn.removeEventListener?.('ready', onReady);
+      if (ok) resolve(undefined);
+      else reject(new Error('Connection did not come back'));
+    };
+    const onReady = () => done(true);
+    const timer = setTimeout(() => done(false), timeoutMs);
+    conn.addEventListener?.('ready', onReady);
+  });
+}
+
 export function callService(conn, domain, service, service_data) {
   if (!conn || typeof conn.sendMessagePromise !== 'function') {
     return Promise.reject(new Error('Invalid or disconnected HA connection'));

@@ -1,6 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import { ENTITY_UPDATE_THRESHOLD, MEDIA_TIMEOUT } from '../config/constants';
 import { callService as haCallService } from '../services';
+import {
+  isConnectionLostError,
+  isResendableService,
+  waitForConnection,
+} from '../services/haClient';
 import { logger } from '../utils/logger';
 import { useToast } from '../contexts/ToastContext';
 
@@ -52,11 +57,21 @@ export function useEntityHelpers({ entities, conn, activeUrl, now, t }) {
         logger.warn(`Service call attempted while disconnected: ${domain}.${service}`);
         return Promise.reject(new Error('No connection'));
       }
-      return haCallService(conn, domain, service, data).catch((error) => {
-        const msg = t?.('toast.serviceFailed') || 'Action failed';
-        addToast(`${msg}: ${domain}.${service}`, 'error');
-        throw error;
-      });
+      const send = () => haCallService(conn, domain, service, data);
+      return send()
+        .catch((error) => {
+          // A dropped connection (often a phone app coming back from the
+          // background) loses the command; send it once more when the
+          // connection is back, if sending it twice does no harm.
+          if (!isConnectionLostError(error) || !isResendableService(domain, service)) throw error;
+          logger.warn(`Connection lost during ${domain}.${service}; sending again`);
+          return waitForConnection(conn).then(send);
+        })
+        .catch((error) => {
+          const msg = t?.('toast.serviceFailed') || 'Action failed';
+          addToast(`${msg}: ${domain}.${service}`, 'error');
+          throw error;
+        });
     },
     [conn, addToast, t]
   );

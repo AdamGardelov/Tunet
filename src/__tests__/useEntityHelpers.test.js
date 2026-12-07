@@ -185,6 +185,40 @@ describe('useEntityHelpers › callService', () => {
     const { result } = renderHook(() => useEntityHelpers(baseProps()), { wrapper });
     await expect(result.current.callService('switch', 'turn_off', {})).rejects.toThrow('timeout');
   });
+
+  const lost = { type: 'result', success: false, error: { code: 3, message: 'Connection lost' } };
+
+  it('sends a dim again once the connection is back when it was cut off', async () => {
+    const props = baseProps();
+    let onReady = null;
+    props.conn = {
+      connected: false,
+      addEventListener: vi.fn((event, handler) => {
+        if (event === 'ready') onReady = handler;
+      }),
+      removeEventListener: vi.fn(),
+    };
+    haCallService.mockRejectedValueOnce(lost).mockResolvedValueOnce({ ok: true });
+    const { result } = renderHook(() => useEntityHelpers(props), { wrapper });
+    const pending = result.current.callService('light', 'turn_on', {
+      entity_id: 'light.star',
+      brightness_pct: 10,
+    });
+    await vi.waitFor(() => expect(onReady).toBeTypeOf('function'));
+    props.conn.connected = true;
+    onReady();
+    await expect(pending).resolves.toEqual({ ok: true });
+    expect(haCallService).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not send a toggle twice', async () => {
+    haCallService.mockRejectedValueOnce(lost);
+    const { result } = renderHook(() => useEntityHelpers(baseProps()), { wrapper });
+    await expect(
+      result.current.callService('light', 'toggle', { entity_id: 'light.star' })
+    ).rejects.toEqual(lost);
+    expect(haCallService).toHaveBeenCalledTimes(1);
+  });
 });
 
 // ═════════════════════════════════════════════════════════════════════════
