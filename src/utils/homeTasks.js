@@ -8,8 +8,21 @@
 export const LOW_BATTERY_PCT = 20;
 export const URGENT_BATTERY_PCT = 10;
 export const LOW_CAR_BATTERY_PCT = 20;
-/** Vacuum parts show up with this much time left. */
-export const PART_WARNING_HOURS = 24 * 7;
+/**
+ * Vacuum parts count down hours of cleaning, not clock time, so 100 hours can
+ * last months. A part shows up in its last tenth or so (typical Roborock life:
+ * filter 150 h, main brush 300 h, side brush 200 h, sensors cleaned every 30 h).
+ */
+const PART_WARNING_HOURS = [
+  { match: /sensor/i, hours: 3 },
+  { match: /huvudborst|main.?brush/i, hours: 30 },
+  { match: /sidoborst|side.?brush/i, hours: 20 },
+  { match: /filter/i, hours: 15 },
+];
+export const DEFAULT_PART_WARNING_HOURS = 10;
+/** @param {string} text */
+export const partWarningHours = (text) =>
+  PART_WARNING_HOURS.find(({ match }) => match.test(text))?.hours ?? DEFAULT_PART_WARNING_HOURS;
 
 // Phones, tablets and the car charge on their own; they are not a battery to change.
 const NOT_REPLACEABLE =
@@ -37,12 +50,9 @@ export function splitPartName(name) {
   return { device: '', part: name };
 }
 
-/** @param {number} hours */
-export const describeTimeLeft = (hours) => {
-  if (hours <= 0) return { unit: 'now', count: 0 };
-  if (hours < 48) return { unit: 'hours', count: Math.max(1, Math.round(hours)) };
-  return { unit: 'days', count: Math.round(hours / 24) };
-};
+/** Hours of cleaning left, as shown. @param {number} hours */
+export const describeTimeLeft = (hours) =>
+  hours <= 0 ? { unit: 'now', count: 0 } : { unit: 'usage', count: Math.max(1, Math.round(hours)) };
 
 /**
  * @typedef {{
@@ -113,7 +123,7 @@ export function buildHomeTasks(entities, options = {}) {
     const value = numberOf(entity);
     if (!factor || value === null) return;
     const hours = value * factor;
-    if (hours > PART_WARNING_HOURS) return;
+    if (hours > partWarningHours(`${id.split('.')[1]} ${nameOf(entity)}`)) return;
     const { device, part } = splitPartName(nameOf(entity));
     const left = describeTimeLeft(hours);
     tasks.push({
