@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.102
+
+- Favourite lamps on the home page are slimmer tiles without a card frame, and the card grows with the number of lamps.
+
 ## 1.23.0-adam.101
 
 - Lamps hidden in Home Assistant are left out of the lights tab. A Hue zone made only of hidden lamps in one room is shown as one lamp there instead.
