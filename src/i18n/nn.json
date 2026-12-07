@@ -1645,5 +1645,10 @@
   "lights.allDark": "Alle lys er av",
   "lights.litSummary": "{count} lys på",
   "lights.litSummaryOne": "1 lys på",
-  "lights.turnOffAll": "Slå av alt"
+  "lights.turnOffAll": "Slå av alt",
+  "lights.favorite": "Vis {name} på heimefana",
+  "lights.unfavorite": "Fjern {name} frå heimefana",
+  "lights.favoriteOn": "Vert vist på heimefana",
+  "lights.favoriteOff": "Vis på heimefana",
+  "lights.favoritesEmpty": "Stjernemerk lamper på lysfana så hamnar dei her"
 }

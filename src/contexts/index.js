@@ -1,5 +1,5 @@
 export { useConfig } from './ConfigContext';
-export { usePages } from './PageContext';
+export { usePages, useOptionalPages } from './PageContext';
 export {
   HomeAssistantProvider,
   useHomeAssistant,

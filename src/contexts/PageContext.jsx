@@ -269,6 +269,13 @@ export const usePages = () => {
   return context;
 };
 
+/**
+ * The page context, or null outside a PageProvider (for components that can
+ * also render on their own, such as in tests).
+ * @returns {PageContextValue | null}
+ */
+export const useOptionalPages = () => useContext(PageContext);
+
 /** @param {PageProviderProps} props */
 export const PageProvider = ({ children }) => {
   const [pagesConfig, setPagesConfig] = useState(loadPagesConfig);
@@ -353,7 +360,6 @@ export const PageProvider = ({ children }) => {
       setPageSettings(nextSettings);
       if (modified) writeJSON('tunet_page_settings', nextSettings);
     }
-
   }, []);
 
   useEffect(() => {

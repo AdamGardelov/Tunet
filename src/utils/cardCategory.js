@@ -9,6 +9,7 @@ const PREFIX_CATEGORIES = [
   ['fan.', 'climate'],
   ['light_', 'light'],
   ['light.', 'light'],
+  ['favorite_lights', 'light'],
   ['media_player.', 'media'],
   ['media_group_', 'media'],
   ['sonos_group_', 'media'],

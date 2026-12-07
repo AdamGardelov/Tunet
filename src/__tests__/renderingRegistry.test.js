@@ -26,6 +26,7 @@ const rendererMocks = vi.hoisted(() => ({
   renderSpacerCard: vi.fn(() => ({ renderer: 'spacer' })),
   renderQuickControlsCard: vi.fn(() => ({ renderer: 'quick-controls' })),
   renderMedicationCard: vi.fn(() => ({ renderer: 'medication' })),
+  renderFavoriteLightsCard: vi.fn(() => ({ renderer: 'favoriteLights' })),
   renderCameraPresetCard: vi.fn(() => ({ renderer: 'camera-presets' })),
   renderActionButtonCard: vi.fn(() => ({ renderer: 'action-button' })),
 }));
@@ -66,6 +67,7 @@ describe('rendering registry dispatch', () => {
     expect(CARD_REGISTRY.some((entry) => entry.prefix === 'appletv_card_')).toBe(true);
     expect(CARD_REGISTRY.some((entry) => entry.prefix === 'quick_controls_')).toBe(true);
     expect(CARD_REGISTRY.some((entry) => entry.prefix === 'medication_card_')).toBe(true);
+    expect(CARD_REGISTRY.some((entry) => entry.prefix === 'favorite_lights')).toBe(true);
     expect(CARD_REGISTRY.some((entry) => entry.prefix === 'camera_presets_')).toBe(true);
     expect(CARD_REGISTRY.some((entry) => entry.prefix === 'action_button_')).toBe(true);
   });

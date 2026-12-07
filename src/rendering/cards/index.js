@@ -23,5 +23,6 @@ export { renderCameraCard } from './cameraRenderer';
 export { renderSpacerCard } from './spacerRenderer';
 export { renderQuickControlsCard } from './quickControlsRenderer';
 export { renderMedicationCard } from './medicationRenderer';
+export { renderFavoriteLightsCard } from './favoriteLightsRenderer';
 export { renderCameraPresetCard } from './cameraPresetRenderer';
 export { renderActionButtonCard } from './actionButtonRenderer';

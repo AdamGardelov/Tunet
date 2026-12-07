@@ -1645,5 +1645,10 @@
   "lights.allDark": "All lights are off",
   "lights.litSummary": "{count} lights on",
   "lights.litSummaryOne": "1 light on",
-  "lights.turnOffAll": "All off"
+  "lights.turnOffAll": "All off",
+  "lights.favorite": "Show {name} on the home tab",
+  "lights.unfavorite": "Remove {name} from the home tab",
+  "lights.favoriteOn": "Shown on the home tab",
+  "lights.favoriteOff": "Show on the home tab",
+  "lights.favoritesEmpty": "Star lamps on the lights tab to see them here"
 }
