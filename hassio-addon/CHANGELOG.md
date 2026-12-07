@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.106
+
+- "Att ordna": vacuum parts count hours of cleaning, not clock time, and only show in their last hours (filter, brushes, sensors).
+
 ## 1.23.0-adam.105
 
 - A command lost when the connection drops (typically right after the phone app wakes up) is sent again once the connection is back, when sending it twice is harmless, such as dimming a lamp. Fixes "Åtgärden misslyckades: light.turn_on".
