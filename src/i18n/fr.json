@@ -1625,5 +1625,7 @@
   "quickControls.run": "Lancer",
   "airing.turnOnLabel": "Activer l'aération",
   "airing.turnOffLabel": "Désactiver l'aération",
-  "airing.showInHeader": "Afficher le bouton d'aération"
+  "airing.showInHeader": "Afficher le bouton d'aération",
+  "car.locked": "Verrouillée",
+  "car.unlocked": "Déverrouillée"
 }

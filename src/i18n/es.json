@@ -1625,5 +1625,7 @@
   "quickControls.run": "Ejecutar",
   "airing.turnOnLabel": "Activar ventilación",
   "airing.turnOffLabel": "Desactivar ventilación",
-  "airing.showInHeader": "Mostrar botón de ventilación"
+  "airing.showInHeader": "Mostrar botón de ventilación",
+  "car.locked": "Bloqueado",
+  "car.unlocked": "Desbloqueado"
 }

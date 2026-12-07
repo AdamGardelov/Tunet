@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, memo } from 'react';
 import { getIconComponent } from '../../icons';
-import { Car, Flame, MapPin, Plug, WifiOff, Zap } from '../../icons';
+import { Car, Flame, Fuel, Lock, MapPin, Plug, Unlock, WifiOff, Zap } from '../../icons';
 import { useConfig, useHomeAssistantMeta } from '../../contexts';
 import {
   convertValueByKind,
@@ -30,6 +30,17 @@ const formatValue = (num) => {
   const parsed = parseFloat(strVal);
   if (isNaN(parsed)) return num;
   return Math.round(parsed * 10) / 10;
+};
+
+// Cloud car integrations poll slowly, so show when the data is from: just the
+// time for today, otherwise the date as well.
+const formatUpdatedAt = (value, now = new Date()) => {
+  if (!value || ['unavailable', 'unknown'].includes(String(value).toLowerCase())) return null;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (date.toDateString() === now.toDateString()) return time;
+  return `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })} ${time}`;
 };
 
 /* ─── CarCard ─── */
@@ -88,6 +99,9 @@ const CarCard = ({
     chargingStateId,
     pluggedId,
     climateId,
+    fuelLevelId,
+    lockId,
+    lastUpdatedId,
     imageUrl,
   } = settings;
   const effectiveChargingId = chargingStateId || chargingId;
@@ -137,6 +151,20 @@ const CarCard = ({
 
   const isCharging = chargingState === 'on' || chargingState === 'charging';
   const isPlugged = pluggedState === 'on' || pluggedState === 'plugged' || pluggedState === 'true';
+  // Fuel can be mapped as a level (%) or, on many PHEVs, as a range (km).
+  const fuelValue = getNumberState(entities, fuelLevelId);
+  const fuelUnitRaw = fuelLevelId ? entities[fuelLevelId]?.attributes?.unit_of_measurement : '';
+  const fuelUnit = typeof fuelUnitRaw === 'string' && fuelUnitRaw.trim() ? fuelUnitRaw.trim() : '%';
+  const fuelText =
+    fuelValue === null
+      ? null
+      : fuelUnit === '%'
+        ? `${formatValue(fuelValue)}%`
+        : `${formatUnitValue(fuelValue, { fallback: '--' })} ${fuelUnit}`;
+  const lockState = getSafeState(entities, lockId);
+  const isLocked = lockState === 'locked' || lockState === 'locking';
+  const isUnlocked = lockState !== null && !isLocked;
+  const updatedAtText = lastUpdatedId ? formatUpdatedAt(entities[lastUpdatedId]?.state) : null;
   const isHtg = climateEntity && !['off', 'unavailable', 'unknown'].includes(climateEntity.state);
   const resolvedImageUrl = imageUrl
     ? getEntityImageUrl
@@ -195,7 +223,7 @@ const CarCard = ({
             <p className="mb-1.5 truncate text-sm leading-none font-semibold text-[var(--text-primary)]">
               {name}
             </p>
-            <div className="flex flex-col gap-0.5 leading-tight">
+            <div className="flex min-w-0 items-center gap-3 text-sm leading-tight">
               {isUnavailable ? (
                 <span className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)]">
                   <WifiOff className="h-3.5 w-3.5 shrink-0" />
@@ -204,20 +232,81 @@ const CarCard = ({
               ) : (
                 <>
                   <span
-                    className={`text-sm font-bold ${isCharging ? 'text-[var(--status-success-fg)]' : 'text-[var(--text-primary)]'}`}
+                    className={`flex items-center gap-1 font-bold ${isCharging ? 'text-[var(--status-success-fg)]' : 'text-[var(--text-primary)]'}`}
+                    title={t('car.battery')}
                   >
+                    {(fuelText || isCharging) && (
+                      <Zap
+                        className={`h-3.5 w-3.5 shrink-0 ${isCharging ? 'animate-pulse' : 'text-[var(--text-muted)]'}`}
+                        fill={isCharging ? 'currentColor' : 'none'}
+                        aria-hidden="true"
+                      />
+                    )}
                     {batteryValue !== null ? `${formatValue(batteryValue)}%` : '--'}
                   </span>
-                  {hasRange && (
-                    <span className="text-xs text-[var(--text-secondary)]">
-                      {formatUnitValue(displayRangeValue, { fallback: '--' })} {rangeUnit}
+                  {fuelText ? (
+                    <span
+                      className="flex items-center gap-1 font-bold text-[var(--text-primary)]"
+                      title={t('car.fuel')}
+                    >
+                      <Fuel
+                        className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]"
+                        aria-hidden="true"
+                      />
+                      {fuelText}
                     </span>
+                  ) : (
+                    hasRange && (
+                      <span className="text-xs text-[var(--text-secondary)]">
+                        {formatUnitValue(displayRangeValue, { fallback: '--' })} {rangeUnit}
+                      </span>
+                    )
                   )}
                 </>
               )}
             </div>
           </div>
         </div>
+        {!isUnavailable && (lockState || locationLabel || updatedAtText || isPlugged || isHtg) && (
+          <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
+            <div className="flex items-center gap-2">
+              {isHtg && (
+                <Flame className="h-3.5 w-3.5 text-orange-400" aria-label={t('car.heating')} />
+              )}
+              {isPlugged && (
+                <Plug
+                  className="h-3.5 w-3.5 text-[var(--status-success-fg)]"
+                  aria-label={t('car.pluggedIn')}
+                />
+              )}
+              {isLocked && (
+                <Lock
+                  className="h-3.5 w-3.5 text-[var(--text-secondary)]"
+                  aria-label={t('car.locked')}
+                />
+              )}
+              {isUnlocked && (
+                <span className="flex items-center gap-1 text-xs font-semibold text-[var(--status-warning-fg)]">
+                  <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t('car.unlocked')}
+                </span>
+              )}
+              {locationLabel && (
+                <span className="max-w-[8rem] truncate text-sm font-semibold text-[var(--text-secondary)]">
+                  {String(locationLabel)}
+                </span>
+              )}
+            </div>
+            {updatedAtText && (
+              <span
+                className="text-xs text-[var(--text-muted)]"
+                title={t('car.select.lastUpdated')}
+              >
+                {updatedAtText}
+              </span>
+            )}
+          </div>
+        )}
       </div>
     );
   }

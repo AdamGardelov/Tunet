@@ -1625,5 +1625,7 @@
   "quickControls.run": "Kör",
   "airing.turnOnLabel": "Slå på vädring",
   "airing.turnOffLabel": "Stäng av vädring",
-  "airing.showInHeader": "Visa vädra-knapp"
+  "airing.showInHeader": "Visa vädra-knapp",
+  "car.locked": "Låst",
+  "car.unlocked": "Olåst"
 }
