@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0-adam.99
+
+- The lights tab shows one card per Hue room, as in the Hue app: a lit room takes the colour of its lamps and has a switch and a wide brightness bar. Tap a room for its lamps and four colour tones.
+- Lamps that do not respond are summed up per room; search, sorting and the group and visibility buttons are gone.
+
 ## 1.23.0-adam.98
 
 - The small car card shows electric charge and fuel range, the lock (warning colour when unlocked), where the car is and when its data was last updated.
