@@ -24,6 +24,7 @@ export { default as VacuumCard } from './cards/VacuumCard';
 export { default as MowerCard } from './cards/MowerCard';
 export { default as MedicationCard } from './cards/MedicationCard';
 export { default as FavoriteLightsCard } from './cards/FavoriteLightsCard';
+export { default as HomeTasksCard } from './cards/HomeTasksCard';
 export { default as QuickControlsCard } from './cards/QuickControlsCard';
 export { default as CameraPresetCard } from './cards/CameraPresetCard';
 export { default as ActionButtonCard } from './cards/ActionButtonCard';

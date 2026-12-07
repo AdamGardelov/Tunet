@@ -33,6 +33,7 @@ export {
   DoorOpen,
   Snowflake,
   Battery,
+  BatteryLow,
   AlertCircle,
   TrendingDown,
   BarChart3,
