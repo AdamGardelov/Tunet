@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.100
+
+- Star lamps in a room on the lights tab to put them on a favourites card at the top of the home page. Tap a tile to switch the lamp; the card goes away when the last star is removed.
+
 ## 1.23.0-adam.99
 
 - The lights tab shows one card per Hue room, as in the Hue app: a lit room takes the colour of its lamps and has a switch and a wide brightness bar. Tap a room for its lamps and four colour tones.
