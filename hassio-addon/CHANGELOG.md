@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.104
+
+- New card "Att ordna" for the home page: batteries to change, vacuum filters and brushes, car warnings and a low car battery, updates, repairs and devices that stopped responding. Hidden when there is nothing to do; each task can be put aside until it changes.
+
 ## 1.23.0-adam.103
 
 - Swipe sideways on a favourite lamp on the home page to dim or brighten it; a tap still switches it. Lit tiles show their level.
