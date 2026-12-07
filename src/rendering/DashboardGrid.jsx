@@ -28,6 +28,7 @@ export const sortCardPlacements = (items, isMobile) =>
         if (id.startsWith('action_button_')) return 0;
         if (id.startsWith('camera_presets_')) return 1;
         if (id.startsWith('quick_controls_')) return 2;
+        if (id.startsWith('favorite_lights')) return 2;
         if (id.startsWith('medication_card_')) return 3;
         if (id.startsWith('vacuum.')) return 5;
         return 4;

@@ -1645,5 +1645,10 @@
   "lights.allDark": "Alle Lampen sind aus",
   "lights.litSummary": "{count} Lampen an",
   "lights.litSummaryOne": "1 Lampe an",
-  "lights.turnOffAll": "Alles aus"
+  "lights.turnOffAll": "Alles aus",
+  "lights.favorite": "{name} auf dem Startreiter zeigen",
+  "lights.unfavorite": "{name} vom Startreiter entfernen",
+  "lights.favoriteOn": "Wird auf dem Startreiter gezeigt",
+  "lights.favoriteOff": "Auf dem Startreiter zeigen",
+  "lights.favoritesEmpty": "Markiere Lampen im Lichter-Reiter mit einem Stern, um sie hier zu sehen"
 }

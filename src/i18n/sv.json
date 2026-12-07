@@ -1645,5 +1645,10 @@
   "lights.allDark": "Alla lampor är släckta",
   "lights.litSummary": "{count} lampor tända",
   "lights.litSummaryOne": "1 lampa tänd",
-  "lights.turnOffAll": "Släck allt"
+  "lights.turnOffAll": "Släck allt",
+  "lights.favorite": "Visa {name} på hemfliken",
+  "lights.unfavorite": "Ta bort {name} från hemfliken",
+  "lights.favoriteOn": "Visas på hemfliken",
+  "lights.favoriteOff": "Visa på hemfliken",
+  "lights.favoritesEmpty": "Stjärnmärk lampor på lampfliken så hamnar de här"
 }

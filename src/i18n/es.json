@@ -1645,5 +1645,10 @@
   "lights.allDark": "Todas las luces están apagadas",
   "lights.litSummary": "{count} luces encendidas",
   "lights.litSummaryOne": "1 luz encendida",
-  "lights.turnOffAll": "Apagar todo"
+  "lights.turnOffAll": "Apagar todo",
+  "lights.favorite": "Mostrar {name} en la pestaña de inicio",
+  "lights.unfavorite": "Quitar {name} de la pestaña de inicio",
+  "lights.favoriteOn": "Se muestra en inicio",
+  "lights.favoriteOff": "Mostrar en inicio",
+  "lights.favoritesEmpty": "Marca lámparas con una estrella en la pestaña de luces para verlas aquí"
 }

@@ -1645,5 +1645,10 @@
   "lights.allDark": "Toutes les lampes sont éteintes",
   "lights.litSummary": "{count} lampes allumées",
   "lights.litSummaryOne": "1 lampe allumée",
-  "lights.turnOffAll": "Tout éteindre"
+  "lights.turnOffAll": "Tout éteindre",
+  "lights.favorite": "Afficher {name} sur l’onglet d’accueil",
+  "lights.unfavorite": "Retirer {name} de l’onglet d’accueil",
+  "lights.favoriteOn": "Affichée sur l’accueil",
+  "lights.favoriteOff": "Afficher sur l’accueil",
+  "lights.favoritesEmpty": "Ajoutez des lampes en favori dans l’onglet lumières pour les voir ici"
 }

@@ -1,5 +1,5 @@
 import { memo, useState, useCallback, useRef, useMemo, useEffect } from 'react';
-import { Lightbulb, Check, ChevronLeft, ChevronRight, Power } from '../../icons';
+import { Lightbulb, Check, ChevronLeft, ChevronRight, Power, Star } from '../../icons';
 import { getIconComponent } from '../../icons';
 import ActionFeedbackIndicator from '../ui/ActionFeedbackIndicator';
 import LightLevelSlider from '../ui/LightLevelSlider';
@@ -16,10 +16,11 @@ import {
   supportsLightWarmth,
 } from '../../utils/lightRooms';
 import { getAreas } from '../../services/haClient';
+import { LIGHT_INK, litBackground } from '../ui/lightSurface';
+import { useOptionalPages } from '../../contexts';
+import { getFavoriteLightIds, toggleFavoriteLight } from '../../utils/favoriteLights';
 
-// Text on a card lit in the lamp's colour: a dark brown that reads on warm,
-// white and cool light alike.
-const INK = '29, 18, 6';
+const INK = LIGHT_INK;
 const ROOM_TONES = WARMTH_PRESETS.filter(({ key }) =>
   ['cozy', 'warm', 'neutral', 'daylight'].includes(key)
 );
@@ -35,9 +36,6 @@ const fill = (template, values) =>
     (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
     template
   );
-
-const litBackground = (rgb) =>
-  `linear-gradient(115deg, rgba(${rgb}, 1) 0%, rgba(${rgb}, 0.72) 100%)`;
 
 // ── Switch ───────────────────────────────────────────────────────────────
 
@@ -177,7 +175,16 @@ function RoomCard({ room, summary, onOpen, onToggle, onBrightness, toggleStatus,
 
 // ── Lamp row (inside a room) ─────────────────────────────────────────────
 
-function LampRow({ entity, name, onToggle, onBrightness, toggleStatus, t }) {
+function LampRow({
+  entity,
+  name,
+  onToggle,
+  onBrightness,
+  toggleStatus,
+  isFavorite = false,
+  onToggleFavorite = null,
+  t,
+}) {
   const isOn = entity.state === 'on';
   const isUnavailable = isLightUnavailable(entity);
   const isDimmable = isLightDimmable(entity);
@@ -229,6 +236,29 @@ function LampRow({ entity, name, onToggle, onBrightness, toggleStatus, t }) {
             {meta}
           </span>
         </span>
+        {onToggleFavorite && (
+          <button
+            type="button"
+            onClick={onToggleFavorite}
+            aria-pressed={isFavorite}
+            aria-label={fill(isFavorite ? t('lights.unfavorite') : t('lights.favorite'), { name })}
+            title={isFavorite ? t('lights.favoriteOn') : t('lights.favoriteOff')}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform active:scale-90"
+            style={{
+              color: isLit
+                ? `rgba(${INK}, ${isFavorite ? 0.85 : 0.45})`
+                : isFavorite
+                  ? 'var(--status-warning-fg)'
+                  : 'var(--text-muted)',
+            }}
+          >
+            <Star
+              className="h-5 w-5 stroke-[1.75px]"
+              fill={isFavorite ? 'currentColor' : 'none'}
+              aria-hidden="true"
+            />
+          </button>
+        )}
         {!isUnavailable && (
           <LightSwitch
             size="sm"
@@ -376,6 +406,10 @@ function LightsPage({ entities, callService, conn, t }) {
   const [areas, setAreas] = useState([]);
   const [openRoomId, setOpenRoomId] = useState(null);
   const topRef = useRef(null);
+  // Starred lamps go to a card on the home page. Outside the app's page
+  // context (tests, previews) there is nowhere to put them, so no stars.
+  const pages = useOptionalPages();
+  const favoriteIds = pages ? getFavoriteLightIds(pages.cardSettings) : [];
 
   useEffect(() => {
     if (!conn) return;
@@ -537,6 +571,8 @@ function LightsPage({ entities, callService, conn, t }) {
                 onToggle={() => toggleLamp(entity.entity_id)}
                 onBrightness={(pct) => setLampBrightness(entity.entity_id, pct)}
                 toggleStatus={getStatus(entity.entity_id)}
+                isFavorite={favoriteIds.includes(entity.entity_id)}
+                onToggleFavorite={pages ? () => toggleFavoriteLight(pages, entity.entity_id) : null}
                 t={t}
               />
             ))}
