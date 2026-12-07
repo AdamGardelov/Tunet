@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0-adam.98
+
+- The small car card shows electric charge and fuel range, the lock (warning colour when unlocked), where the car is and when its data was last updated.
+- The car popup shows a fuel range in km instead of %.
+
 ## 1.23.0-adam.97
 
 - Vädring has an icon button in the header, next to Barnvakt and Borta.
