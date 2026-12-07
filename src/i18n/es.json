@@ -1650,5 +1650,6 @@
   "lights.unfavorite": "Quitar {name} de la pestaña de inicio",
   "lights.favoriteOn": "Se muestra en inicio",
   "lights.favoriteOff": "Mostrar en inicio",
-  "lights.favoritesEmpty": "Marca lámparas con una estrella en la pestaña de luces para verlas aquí"
+  "lights.favoritesEmpty": "Marca lámparas con una estrella en la pestaña de luces para verlas aquí",
+  "lights.swipeHint": "Desliza hacia los lados para cambiar el brillo"
 }

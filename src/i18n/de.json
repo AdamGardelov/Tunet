@@ -1650,5 +1650,6 @@
   "lights.unfavorite": "{name} vom Startreiter entfernen",
   "lights.favoriteOn": "Wird auf dem Startreiter gezeigt",
   "lights.favoriteOff": "Auf dem Startreiter zeigen",
-  "lights.favoritesEmpty": "Markiere Lampen im Lichter-Reiter mit einem Stern, um sie hier zu sehen"
+  "lights.favoritesEmpty": "Markiere Lampen im Lichter-Reiter mit einem Stern, um sie hier zu sehen",
+  "lights.swipeHint": "Zum Ändern der Helligkeit seitlich wischen"
 }
