@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.105
+
+- A command lost when the connection drops (typically right after the phone app wakes up) is sent again once the connection is back, when sending it twice is harmless, such as dimming a lamp. Fixes "Åtgärden misslyckades: light.turn_on".
+
 ## 1.23.0-adam.104
 
 - New card "Att ordna" for the home page: batteries to change, vacuum filters and brushes, car warnings and a low car battery, updates, repairs and devices that stopped responding. Hidden when there is nothing to do; each task can be put aside until it changes.
