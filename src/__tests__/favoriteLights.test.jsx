@@ -10,7 +10,10 @@ import {
   toggleFavoriteLight,
 } from '../utils/favoriteLights';
 
-vi.mock('../services/haClient', () => ({ getAreas: vi.fn() }));
+vi.mock('../services/haClient', () => ({
+  getAreas: vi.fn(),
+  getEntityRegistry: vi.fn().mockResolvedValue([]),
+}));
 
 const pagesRef = { current: null };
 vi.mock('../contexts', () => ({ useOptionalPages: () => pagesRef.current }));

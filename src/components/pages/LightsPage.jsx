@@ -15,7 +15,7 @@ import {
   summarizeLightRoom,
   supportsLightWarmth,
 } from '../../utils/lightRooms';
-import { getAreas } from '../../services/haClient';
+import { getAreas, getEntityRegistry } from '../../services/haClient';
 import { LIGHT_INK, litBackground } from '../ui/lightSurface';
 import { useOptionalPages } from '../../contexts';
 import { getFavoriteLightIds, toggleFavoriteLight } from '../../utils/favoriteLights';
@@ -404,6 +404,7 @@ function RoomTones({ room, onTone, t }) {
 /** @param {{ entities: any, callService: any, conn: any, t: any, [key: string]: any }} props */
 function LightsPage({ entities, callService, conn, t }) {
   const [areas, setAreas] = useState([]);
+  const [hiddenIds, setHiddenIds] = useState(() => new Set());
   const [openRoomId, setOpenRoomId] = useState(null);
   const topRef = useRef(null);
   // Starred lamps go to a card on the home page. Outside the app's page
@@ -417,6 +418,16 @@ function LightsPage({ entities, callService, conn, t }) {
     getAreas(conn)
       .then((result) => {
         if (!cancelled) setAreas(result);
+      })
+      .catch(() => {});
+    // Lamps hidden in Home Assistant are left out (a Hue zone can stand in).
+    getEntityRegistry(conn)
+      .then((entries) => {
+        if (cancelled) return;
+        const hidden = entries
+          .filter((entry) => entry?.entity_id?.startsWith('light.') && entry.hidden_by)
+          .map((entry) => entry.entity_id);
+        setHiddenIds(new Set(hidden));
       })
       .catch(() => {});
     return () => {
@@ -448,8 +459,8 @@ function LightsPage({ entities, callService, conn, t }) {
 
   const otherLabel = t('lights.noArea') || 'Other';
   const rooms = useMemo(
-    () => buildLightRooms(entities, { getAreaName, areaOrder, otherLabel }),
-    [entities, getAreaName, areaOrder, otherLabel]
+    () => buildLightRooms(entities, { getAreaName, areaOrder, otherLabel, hiddenIds }),
+    [entities, getAreaName, areaOrder, otherLabel, hiddenIds]
   );
   const summaries = useMemo(
     () => new Map(rooms.map((room) => [room.id, summarizeLightRoom(room)])),
