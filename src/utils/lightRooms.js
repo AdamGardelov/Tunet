@@ -22,6 +22,7 @@ export const supportsLightWarmth = (entity) =>
   );
 
 const isHueRoom = (entity) => isLightGroup(entity) && entity.attributes?.hue_type === 'room';
+const isHueZone = (entity) => isLightGroup(entity) && entity.attributes?.hue_type === 'zone';
 
 /**
  * Hue names lamps in a room "Hall: Julstjärna"; inside the room "Julstjärna" is enough.
@@ -41,13 +42,21 @@ const lightName = (entity) => entity.attributes?.friendly_name || entity.entity_
 /**
  * Lights grouped into rooms. Hue rooms are used as they are, so the rooms and
  * lamps match the Hue app; lights outside any Hue room are grouped by their
- * Home Assistant area. Zones and other light groups are never shown as lamps.
+ * Home Assistant area. Lamps hidden in Home Assistant are left out; a Hue
+ * zone made only of hidden lamps in one room stands in for them as one lamp
+ * (four bulbs in one ceiling lamp become "Tak"). Other zones and light groups
+ * are never shown as lamps.
  *
  * @param {Record<string, any>} entities
- * @param {{ getAreaName?: (entity: any) => string | null, areaOrder?: Map<string, number>, otherLabel?: string }} [options]
+ * @param {{ getAreaName?: (entity: any) => string | null, areaOrder?: Map<string, number>, otherLabel?: string, hiddenIds?: Set<string> }} [options]
  */
 export function buildLightRooms(entities, options = {}) {
-  const { getAreaName = () => null, areaOrder = new Map(), otherLabel = 'Other' } = options;
+  const {
+    getAreaName = () => null,
+    areaOrder = new Map(),
+    otherLabel = 'Other',
+    hiddenIds = new Set(),
+  } = options;
   const lights = Object.values(entities || {}).filter(
     (entity) => entity?.entity_id?.startsWith('light.') && entity.state !== undefined
   );
@@ -61,11 +70,24 @@ export function buildLightRooms(entities, options = {}) {
       .filter((entity) => entity && !isLightGroup(entity));
     if (members.length === 0) return;
     members.forEach((entity) => placed.add(entity.entity_id));
+    const hiddenHere = new Set(
+      members.filter((entity) => hiddenIds.has(entity.entity_id)).map((e) => e.entity_id)
+    );
+    const covered = new Set();
+    const zones = lights.filter((zone) => {
+      if (!isHueZone(zone) || hiddenIds.has(zone.entity_id)) return false;
+      const ids = zone.attributes.entity_id;
+      if (!ids.every((id) => hiddenHere.has(id) && !covered.has(id))) return false;
+      ids.forEach((id) => covered.add(id));
+      return true;
+    });
+    const shown = [...members.filter((entity) => !hiddenHere.has(entity.entity_id)), ...zones];
+    if (shown.length === 0) return;
     rooms.push({
       id: group.entity_id,
       name: lightName(group),
       groupId: group.entity_id,
-      lights: members,
+      lights: shown,
     });
   });
 
@@ -78,7 +100,10 @@ export function buildLightRooms(entities, options = {}) {
   lights
     .filter(
       (entity) =>
-        !isLightGroup(entity) && !placed.has(entity.entity_id) && !isLightUnavailable(entity)
+        !isLightGroup(entity) &&
+        !placed.has(entity.entity_id) &&
+        !hiddenIds.has(entity.entity_id) &&
+        !isLightUnavailable(entity)
     )
     .forEach((entity) => {
       const area = getAreaName(entity) || otherLabel;

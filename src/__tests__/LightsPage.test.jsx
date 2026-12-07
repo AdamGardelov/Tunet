@@ -1,11 +1,12 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LightsPage from '../components/pages/LightsPage';
-import { getAreas } from '../services/haClient';
+import { getAreas, getEntityRegistry } from '../services/haClient';
 import { buildLightRooms, stripRoomPrefix, summarizeLightRoom } from '../utils/lightRooms';
 
 vi.mock('../services/haClient', () => ({
   getAreas: vi.fn(),
+  getEntityRegistry: vi.fn(),
 }));
 
 const sv = {
@@ -101,6 +102,7 @@ const roomCard = (name) =>
 
 beforeEach(() => {
   getAreas.mockResolvedValue([]);
+  getEntityRegistry.mockResolvedValue([]);
 });
 
 describe('light rooms', () => {
@@ -110,6 +112,17 @@ describe('light rooms', () => {
     expect(rooms[0].lights.map(({ name }) => name)).toEqual(['Julstjärna', 'Tak1', 'Tak2']);
     expect(stripRoomPrefix('Hall: Julstjärna', 'Hall')).toBe('Julstjärna');
     expect(stripRoomPrefix('Kök: Julstjärna', 'Hall')).toBe('Kök: Julstjärna');
+  });
+
+  it('shows a zone of hidden lamps as one lamp, and leaves other hidden lamps out', () => {
+    const allHidden = buildLightRooms(home(), {
+      hiddenIds: new Set(['light.hall1', 'light.hall2']),
+    });
+    expect(allHidden[0].lights.map(({ name }) => name)).toEqual(['Julstjärna', 'Lampa 1']);
+    expect(allHidden[0].lights[1].entity.entity_id).toBe('light.hall_zone');
+
+    const oneHidden = buildLightRooms(home(), { hiddenIds: new Set(['light.hall1']) });
+    expect(oneHidden[0].lights.map(({ name }) => name)).toEqual(['Julstjärna', 'Tak2']);
   });
 
   it('groups lights outside Hue rooms by area, unplaced ones last', () => {
@@ -214,6 +227,19 @@ describe('LightsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Lampor' }));
     expect(screen.getAllByTestId('light-room')).toHaveLength(4);
+  });
+
+  it('reads hidden lamps from the entity registry', async () => {
+    getEntityRegistry.mockResolvedValue([
+      { entity_id: 'light.hall1', hidden_by: 'user' },
+      { entity_id: 'light.hall2', hidden_by: 'user' },
+      { entity_id: 'light.candle', hidden_by: null },
+    ]);
+    const callService = renderPage();
+    fireEvent.click(screen.getByRole('button', { name: 'Visa lamporna i Hall' }));
+    fireEvent.click(await screen.findByRole('switch', { name: 'Lampa 1: Släck' }));
+    expect(callService).toHaveBeenCalledWith('light', 'toggle', { entity_id: 'light.hall_zone' });
+    expect(screen.queryByText('Tak1')).not.toBeInTheDocument();
   });
 
   it('turns off every lit room after confirming', () => {
