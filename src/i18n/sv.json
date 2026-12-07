@@ -1663,7 +1663,6 @@
   "homeTasks.left.now": "Dags nu",
   "homeTasks.left.usage": "ca {count} h städning kvar",
   "homeTasks.problem": "{name}",
-  "homeTasks.chargeCar": "Ladda {name}",
   "homeTasks.update": "Uppdatera {name}",
   "homeTasks.versions": "{from} → {to}",
   "homeTasks.repairs": "Reparationer i Home Assistant",

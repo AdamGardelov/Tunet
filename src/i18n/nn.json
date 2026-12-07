@@ -1663,7 +1663,6 @@
   "homeTasks.left.now": "På tide no",
   "homeTasks.left.usage": "ca. {count} t reingjering att",
   "homeTasks.problem": "{name}",
-  "homeTasks.chargeCar": "Lad {name}",
   "homeTasks.update": "Oppdater {name}",
   "homeTasks.versions": "{from} → {to}",
   "homeTasks.repairs": "Reparasjonar i Home Assistant",

@@ -1663,7 +1663,6 @@
   "homeTasks.left.now": "Jetzt fällig",
   "homeTasks.left.usage": "noch ca. {count} h Reinigung",
   "homeTasks.problem": "{name}",
-  "homeTasks.chargeCar": "{name} laden",
   "homeTasks.update": "{name} aktualisieren",
   "homeTasks.versions": "{from} → {to}",
   "homeTasks.repairs": "Reparaturen in Home Assistant",

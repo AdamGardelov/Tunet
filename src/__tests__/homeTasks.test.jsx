@@ -93,7 +93,6 @@ describe('buildHomeTasks', () => {
     expect(tasks.map((task) => task.key)).toEqual([
       'problem:binary_sensor.ceed_tire_pressure_all',
       'battery:sensor.kontor_tak_batteri',
-      'car:sensor.ceed_ev_battery_level',
       'repairs:hue.x',
       'update:update.home_assistant_core_update:2026.12.1',
       'offline:d-garderob',
@@ -101,7 +100,8 @@ describe('buildHomeTasks', () => {
     const byKind = Object.fromEntries(tasks.map((task) => [task.kind, task]));
     expect(byKind.battery.title.vars).toEqual({ name: 'Kontor tak' });
     expect(byKind.battery.urgent).toBe(true);
-    expect(byKind.car.title.vars).toEqual({ name: 'CEED' });
+    // The car charges on its own schedule; a low charge is not a task.
+    expect(byKind.car).toBeUndefined();
     // 107 h of cleaning left on the filter is months away.
     expect(byKind.part).toBeUndefined();
     expect(byKind.offline.title).toEqual({
@@ -110,7 +110,7 @@ describe('buildHomeTasks', () => {
     });
   });
 
-  it('leaves out a plugged-in car, hidden entities and devices until the registries are read', () => {
+  it('leaves out hidden entities, and devices until the registries are read', () => {
     const entities = {
       ...home(),
       'binary_sensor.ceed_ev_battery_plug': state('binary_sensor.ceed_ev_battery_plug', 'on'),
