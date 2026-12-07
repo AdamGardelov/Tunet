@@ -1,13 +1,12 @@
 /**
  * Things to sort out at home, read from Home Assistant: flat batteries,
- * worn vacuum parts, car warnings and a low car battery, updates, repairs and
+ * worn vacuum parts, warnings (such as the car's tyre pressure), updates, repairs and
  * devices that stopped responding. Pure: the card supplies the states, the
  * registries and the open repairs.
  */
 
 export const LOW_BATTERY_PCT = 20;
 export const URGENT_BATTERY_PCT = 10;
-export const LOW_CAR_BATTERY_PCT = 20;
 /**
  * Vacuum parts count down hours of cleaning, not clock time, so 100 hours can
  * last months. A part shows up in its last tenth or so (typical Roborock life:
@@ -57,7 +56,7 @@ export const describeTimeLeft = (hours) =>
 /**
  * @typedef {{
  *   key: string,
- *   kind: 'battery' | 'part' | 'problem' | 'car' | 'update' | 'repairs' | 'offline',
+ *   kind: 'battery' | 'part' | 'problem' | 'update' | 'repairs' | 'offline',
  *   urgent: boolean,
  *   title: { key: string, vars?: Record<string, any> },
  *   detail?: { key: string, vars?: Record<string, any> } | null,
@@ -162,28 +161,6 @@ export function buildHomeTasks(entities, options = {}) {
     }
   });
 
-  // A car low on charge and not plugged in.
-  all.forEach((entity) => {
-    const id = entity.entity_id;
-    const match = id.match(/^sensor\.(.+?)_ev_battery_level$/);
-    if (!match) return;
-    const pct = numberOf(entity);
-    if (pct === null || pct > LOW_CAR_BATTERY_PCT) return;
-    const plug = entities[`binary_sensor.${match[1]}_ev_battery_plug`];
-    if (plug?.state === 'on') return;
-    const car = nameOf(entity)
-      .replace(/\s*EV[- ]?(batterinivå|battery level)$/i, '')
-      .trim();
-    tasks.push({
-      key: `car:${id}`,
-      kind: 'car',
-      urgent: pct <= URGENT_BATTERY_PCT,
-      title: { key: 'homeTasks.chargeCar', vars: { name: car || match[1] } },
-      detail: { key: 'homeTasks.percent', vars: { pct: Math.round(pct) } },
-      entityId: id,
-    });
-  });
-
   // Updates.
   all.forEach((entity) => {
     const attrs = entity.attributes || {};
@@ -265,7 +242,7 @@ export function buildHomeTasks(entities, options = {}) {
     }
   }
 
-  const order = ['problem', 'battery', 'car', 'part', 'repairs', 'update', 'offline'];
+  const order = ['problem', 'battery', 'part', 'repairs', 'update', 'offline'];
   return tasks.sort(
     (a, b) => Number(b.urgent) - Number(a.urgent) || order.indexOf(a.kind) - order.indexOf(b.kind)
   );

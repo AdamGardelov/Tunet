@@ -1663,7 +1663,6 @@
   "homeTasks.left.now": "Toca ahora",
   "homeTasks.left.usage": "quedan unas {count} h de limpieza",
   "homeTasks.problem": "{name}",
-  "homeTasks.chargeCar": "Cargar {name}",
   "homeTasks.update": "Actualizar {name}",
   "homeTasks.versions": "{from} → {to}",
   "homeTasks.repairs": "Reparaciones en Home Assistant",
