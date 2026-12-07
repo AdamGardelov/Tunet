@@ -1,5 +1,6 @@
 export {
   Zap,
+  Fuel,
   Hash,
   Wind,
   Car,

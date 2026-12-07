@@ -1,6 +1,7 @@
 // Icon re-exports: lucide icons + icon map utilities
 export {
   Zap,
+  Fuel,
   Hash,
   Wind,
   Car,

@@ -1625,5 +1625,7 @@
   "quickControls.run": "Ausführen",
   "airing.turnOnLabel": "Lüften einschalten",
   "airing.turnOffLabel": "Lüften ausschalten",
-  "airing.showInHeader": "Lüften-Schaltfläche anzeigen"
+  "airing.showInHeader": "Lüften-Schaltfläche anzeigen",
+  "car.locked": "Verriegelt",
+  "car.unlocked": "Entriegelt"
 }

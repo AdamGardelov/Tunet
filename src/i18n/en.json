@@ -1625,5 +1625,7 @@
   "quickControls.run": "Run",
   "airing.turnOnLabel": "Turn on airing",
   "airing.turnOffLabel": "Turn off airing",
-  "airing.showInHeader": "Show airing button"
+  "airing.showInHeader": "Show airing button",
+  "car.locked": "Locked",
+  "car.unlocked": "Unlocked"
 }

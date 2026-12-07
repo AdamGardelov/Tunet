@@ -1625,5 +1625,7 @@
   "quickControls.run": "Kjør",
   "airing.turnOnLabel": "Slå på lufting",
   "airing.turnOffLabel": "Slå av lufting",
-  "airing.showInHeader": "Vis lufteknapp"
+  "airing.showInHeader": "Vis lufteknapp",
+  "car.locked": "Låst",
+  "car.unlocked": "Ulåst"
 }
