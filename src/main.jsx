@@ -8,6 +8,7 @@ import { ConfigProvider } from './contexts/ConfigContext';
 import { PageProvider } from './contexts/PageContext';
 import { ToastProvider } from './contexts/ToastContext';
 import ToastContainer from './components/ui/ToastContainer';
+import { watchForNewBuild } from './utils/buildUpdate';
 
 function isChunkLoadError(error) {
   const message = String(error?.message || error || '').toLowerCase();
@@ -104,6 +105,10 @@ class ErrorBoundary extends Component {
 ErrorBoundary.propTypes = {
   children: PropTypes.node,
 };
+
+// Pick up a newly installed version when the app comes back to the foreground
+// (does nothing in development, where there is no built entry script).
+watchForNewBuild();
 
 // Register service worker for PWA installability
 if ('serviceWorker' in navigator) {
