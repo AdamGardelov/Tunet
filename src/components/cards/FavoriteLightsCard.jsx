@@ -54,34 +54,34 @@ function FavoriteLightTile({ entityId, entity, hueRoom, onToggle, status, editMo
       disabled={editMode || isUnavailable || status === 'pending'}
       aria-pressed={isOn}
       aria-label={`${name}: ${isOn ? t('lights.turnOff') : t('lights.turnOn')}`}
-      className={`flex min-h-[4.25rem] min-w-0 items-center gap-3 rounded-[1.25rem] border px-3.5 py-3 text-left font-sans transition-all duration-300 active:scale-[0.97] ${isUnavailable ? 'opacity-45' : ''}`}
+      className={`flex min-h-[3.25rem] min-w-0 items-center gap-2.5 rounded-2xl border px-3 py-2 text-left font-sans transition-all duration-300 active:scale-[0.97] ${isUnavailable ? 'opacity-45' : ''}`}
       style={{
         background: isLit ? litBackground(color) : 'var(--card-bg)',
         borderColor: isLit ? 'transparent' : 'var(--card-border)',
       }}
     >
       <span
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
         style={{
           backgroundColor: isLit ? 'rgba(255, 255, 255, 0.45)' : 'rgba(255, 255, 255, 0.07)',
           color: isLit ? `rgb(${LIGHT_INK})` : 'var(--text-muted)',
         }}
       >
         {status === 'idle' ? (
-          <Icon className="h-[1.125rem] w-[1.125rem] stroke-[1.75px]" aria-hidden="true" />
+          <Icon className="h-4 w-4 stroke-[1.75px]" aria-hidden="true" />
         ) : (
-          <ActionFeedbackIndicator status={status} className="h-4 w-4" />
+          <ActionFeedbackIndicator status={status} className="h-3.5 w-3.5" />
         )}
       </span>
       <span className="min-w-0 flex-1">
         <span
-          className="block truncate text-[15px] leading-tight font-semibold"
+          className="block truncate text-sm leading-tight font-semibold"
           style={{ color: isLit ? `rgb(${LIGHT_INK})` : 'var(--text-primary)' }}
         >
           {name}
         </span>
         <span
-          className="mt-0.5 block truncate text-[13px]"
+          className="block truncate text-xs leading-tight"
           style={{ color: isLit ? `rgba(${LIGHT_INK}, 0.7)` : 'var(--text-muted)' }}
         >
           {meta}
@@ -115,17 +115,19 @@ function FavoriteLightsCard({
       key={cardId}
       {...dragProps}
       data-testid="favorite-lights-card"
-      className={`relative h-full font-sans ${editMode ? 'cursor-move' : ''}`}
-      style={cardStyle}
+      className={`relative font-sans ${editMode ? 'cursor-move rounded-3xl border p-2' : ''}`}
+      // Tiles stand on the page like the rest of the home page; the card frame
+      // only shows while arranging cards.
+      style={editMode ? cardStyle : undefined}
     >
       {controls}
       {ids.length === 0 ? (
-        <div className="flex min-h-[4.25rem] items-center gap-3 rounded-[1.25rem] border border-[var(--card-border)] bg-[var(--card-bg)] px-4 text-sm text-[var(--text-muted)]">
+        <div className="flex min-h-[3.25rem] items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 text-sm text-[var(--text-muted)]">
           <Star className="h-4 w-4 shrink-0" aria-hidden="true" />
           {t('lights.favoritesEmpty')}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4">
           {ids.map((id) => (
             <FavoriteLightTile
               key={id}

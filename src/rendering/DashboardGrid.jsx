@@ -302,9 +302,12 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
           cardHeight = forcedSpan * rowPx + Math.max(0, forcedSpan - 1) * gapPx;
         }
 
-        // The camera card (header + one row of tiles) and action rows size
-        // themselves to their content.
-        const autoHeight = id.startsWith('camera_presets_') || id.startsWith('action_button_');
+        // The camera card (header + one row of tiles), action rows and the
+        // favourite lamps size themselves to their content.
+        const autoHeight =
+          id.startsWith('camera_presets_') ||
+          id.startsWith('action_button_') ||
+          id.startsWith('favorite_lights');
 
         return (
           <div
