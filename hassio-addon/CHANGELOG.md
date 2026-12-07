@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.103
+
+- Swipe sideways on a favourite lamp on the home page to dim or brighten it; a tap still switches it. Lit tiles show their level.
+
 ## 1.23.0-adam.102
 
 - Favourite lamps on the home page are slimmer tiles without a card frame, and the card grows with the number of lamps.
