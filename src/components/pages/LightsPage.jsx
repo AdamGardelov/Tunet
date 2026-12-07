@@ -1,252 +1,261 @@
 import { memo, useState, useCallback, useRef, useMemo, useEffect } from 'react';
-import {
-  Lightbulb,
-  Power,
-  Search,
-  ArrowUpDown,
-  X,
-  ChevronDown,
-  AlertTriangle,
-  Check,
-  Eye,
-  EyeOff,
-  Thermometer,
-} from '../../icons';
+import { Lightbulb, Check, ChevronLeft, ChevronRight, Power } from '../../icons';
 import { getIconComponent } from '../../icons';
-import BrightnessSlider from '../ui/BrightnessSlider';
 import ActionFeedbackIndicator from '../ui/ActionFeedbackIndicator';
+import LightLevelSlider from '../ui/LightLevelSlider';
 import useActionFeedback from '../../hooks/useActionFeedback';
 import useHeldValue from '../../hooks/useHeldValue';
-import WarmthStepSlider from '../ui/WarmthStepSlider';
-import {
-  brightnessToStepPct,
-  getEntityKelvin,
-  getEntityKelvinRange,
-  getWarmthPresets,
-  nearestWarmthIndex,
-} from '../../utils/lightSteps';
-import { getAreas } from '../../services/haClient';
+import { brightnessToStepPct, getEntityKelvin, WARMTH_PRESETS } from '../../utils/lightSteps';
 import { getLightColor } from '../../utils/lightColor';
+import {
+  buildLightRooms,
+  isLightDimmable,
+  isLightUnavailable,
+  lightRoomTarget,
+  summarizeLightRoom,
+  supportsLightWarmth,
+} from '../../utils/lightRooms';
+import { getAreas } from '../../services/haClient';
 
-const DEFAULT_COLLAPSED_LIGHT_AREAS = ['Hall'];
-const WARMTH_DISABLED_LIGHT_NAMES = new Set(['Köksfönster']);
-// Lights shown per area by default. A name may be a Hue zone or other light
-// group (e.g. "Fönster" in Vardagsrum covers Fönster1 and Fönster2): it is
-// then shown as one light and its members stay hidden.
-const DEFAULT_AREA_LIGHT_ALLOWLIST = {
-  Kontor: new Set(['Jordglob', 'Tak', 'Skrivbord', 'Fönster']),
-  Kök: new Set(['Köksfönster', 'Taklampa']),
-  Matsal: new Set(['Tak']),
-  Sovrum: new Set(['Adam sänglampa', 'Emma sänglampa', 'Tak', 'Fönster sovrum']),
-  Vardagsrum: new Set(['Tak', 'Fönster', 'LP']),
-  Walter: new Set(['Tak', 'Fönster']),
+// Text on a card lit in the lamp's colour: a dark brown that reads on warm,
+// white and cool light alike.
+const INK = '29, 18, 6';
+const ROOM_TONES = WARMTH_PRESETS.filter(({ key }) =>
+  ['cozy', 'warm', 'neutral', 'daylight'].includes(key)
+);
+const TONE_SWATCH = {
+  cozy: '255, 154, 60',
+  warm: '255, 192, 122',
+  neutral: '255, 227, 191',
+  daylight: '230, 239, 255',
 };
 
-const SORT_OPTIONS = [
-  { key: 'status', icon: '●' },
-  { key: 'name-az', icon: 'A→Z' },
-  { key: 'name-za', icon: 'Z→A' },
-  { key: 'brightness', icon: '☀' },
-  { key: 'area', icon: '⌂' },
-  { key: 'unavailable', icon: '⚠' },
-];
+const fill = (template, values) =>
+  Object.entries(values).reduce(
+    (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
+    template
+  );
 
-// ── Individual Light Tile ────────────────────────────────────────────────
+const litBackground = (rgb) =>
+  `linear-gradient(115deg, rgba(${rgb}, 1) 0%, rgba(${rgb}, 0.72) 100%)`;
 
-const LightTile = memo(
-  /** @param {{ entity: any, areaName?: string, onToggle: (entityId: string) => void, onBrightness: (entityId: string, pct: number) => void, onWarmth: (entityId: string, kelvin: number) => void, toggleStatus?: string, t: (key: string) => string }} props */
-  function LightTile({
-    entity,
-    areaName,
-    onToggle,
-    onBrightness,
-    onWarmth,
-    toggleStatus = 'idle',
-    t,
-  }) {
-    const [showWarmth, setShowWarmth] = useState(false);
-    const { entity_id, state, attributes } = entity;
-    const isOn = state === 'on';
-    const isUnavailable = state === 'unavailable' || state === 'unknown';
-    const name = attributes?.friendly_name || entity_id.split('.')[1];
-    // Brightness in steps (1, 5, 10, 20 … 100 %), warmth in named presets; each sent once on
-    // release and held until the light reports it back.
-    const [brightnessPct, holdBrightnessPct] = useHeldValue(
-      brightnessToStepPct(attributes?.brightness)
-    );
-    const [dragBrightnessPct, setDragBrightnessPct] = useState(null);
-    const brightnessPercent = dragBrightnessPct ?? brightnessPct;
+// ── Switch ───────────────────────────────────────────────────────────────
 
-    const supportedColorModes = attributes?.supported_color_modes;
-    const isDimmable = supportedColorModes
-      ? !supportedColorModes.includes('onoff') || supportedColorModes.length > 1
-      : false;
-    const supportsColorTemp =
-      !WARMTH_DISABLED_LIGHT_NAMES.has(name) &&
-      supportedColorModes?.some((mode) => ['color_temp', 'color_temp_kelvin'].includes(mode));
-    const kelvinRange = getEntityKelvinRange(attributes);
-    const warmthPresets = getWarmthPresets(kelvinRange.min, kelvinRange.max);
-    const [warmthIndex, holdWarmthIndex] = useHeldValue(
-      nearestWarmthIndex(
-        getEntityKelvin(attributes) ?? Math.round((kelvinRange.min + kelvinRange.max) / 2),
-        warmthPresets
-      )
-    );
-
-    const commitBrightness = (pct) => {
-      setDragBrightnessPct(null);
-      if (pct === brightnessPct && isOn) return;
-      holdBrightnessPct(pct);
-      onBrightness(entity_id, pct);
-    };
-
-    const commitWarmth = (index) => {
-      if (!warmthPresets[index] || (index === warmthIndex && isOn)) return;
-      holdWarmthIndex(index);
-      onWarmth(entity_id, warmthPresets[index].kelvin);
-    };
-
-    const lightColor = getLightColor(entity);
-    const iconName = attributes?.icon;
-    const Icon = iconName ? getIconComponent(iconName) || Lightbulb : Lightbulb;
-
-    const subEntities = attributes?.entity_id;
-    const isGroup = Array.isArray(subEntities) && subEntities.length > 0;
-
-    return (
-      <div
-        className={`group relative overflow-hidden rounded-3xl border font-sans transition-all duration-500 ${isOn ? 'p-5' : 'px-5 py-3.5'} ${
-          isUnavailable ? 'opacity-50' : ''
-        }`}
+function LightSwitch({ checked, onToggle, label, status = 'idle', size = 'lg' }) {
+  const isLarge = size === 'lg';
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      aria-busy={status === 'pending'}
+      onClick={(event) => {
+        event.stopPropagation();
+        if (status !== 'pending') onToggle();
+      }}
+      className={`relative flex shrink-0 items-center rounded-full transition-colors duration-300 ${isLarge ? 'h-8 w-[3.25rem]' : 'h-7 w-[2.875rem]'}`}
+      style={{
+        backgroundColor: checked ? `rgba(${INK}, 0.28)` : 'rgba(255, 255, 255, 0.12)',
+      }}
+    >
+      <span
+        className={`absolute flex items-center justify-center rounded-full shadow-md transition-all duration-300 ${isLarge ? 'h-[1.625rem] w-[1.625rem]' : 'h-[1.375rem] w-[1.375rem]'}`}
         style={{
-          background:
-            isOn && lightColor
-              ? `linear-gradient(135deg, rgba(${lightColor}, 0.10) 0%, var(--card-bg) 100%)`
-              : 'var(--card-bg)',
-          borderColor: isOn && lightColor ? `rgba(${lightColor}, 0.3)` : 'var(--glass-border)',
-          boxShadow:
-            isOn && lightColor
-              ? `0 0 40px rgba(${lightColor}, 0.10), inset 0 1px 0 rgba(${lightColor}, 0.08)`
-              : undefined,
+          left: checked ? (isLarge ? '1.4375rem' : '1.3125rem') : '0.1875rem',
+          backgroundColor: checked ? '#fff' : 'rgba(232, 235, 240, 0.9)',
         }}
       >
-        {/* Name + toggle row */}
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div
-              className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl transition-all duration-500 ${
-                isOn
-                  ? ''
-                  : 'bg-[color-mix(in_srgb,var(--cat-light)_10%,transparent)] text-[color-mix(in_srgb,var(--cat-light)_70%,var(--text-muted))]'
-              }`}
-              style={
-                isOn && lightColor
-                  ? {
-                      backgroundColor: `rgba(${lightColor}, 0.18)`,
-                      color: `rgb(${lightColor})`,
-                    }
-                  : undefined
-              }
-            >
-              <Icon
-                className={`h-5 w-5 stroke-[1.5px] transition-transform duration-300 group-hover:scale-110`}
-              />
-            </div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{name}</p>
-              <p className="text-[11px] text-[var(--text-muted)]">
-                {isUnavailable
-                  ? t('status.unavailable') || 'Unavailable'
-                  : isOn
-                    ? isDimmable
-                      ? `${brightnessPercent}%`
-                      : t('common.on') || 'On'
-                    : t('common.off') || 'Off'}
-                {isGroup && ` · ${subEntities.length}`}
-                {areaName && <span className="opacity-60"> · {areaName}</span>}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-2">
-            {supportsColorTemp && (
-              <button
-                type="button"
-                onClick={() => setShowWarmth((visible) => !visible)}
-                disabled={isUnavailable}
-                className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 ${
-                  showWarmth
-                    ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
-                    : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-muted)] hover:bg-[var(--glass-bg-hover)]'
-                }`}
-                aria-label={`${t('light.warmth') || 'Värme'} ${name}`}
-                aria-expanded={showWarmth}
-              >
-                <Thermometer className="h-4 w-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => !isUnavailable && toggleStatus !== 'pending' && onToggle(entity_id)}
-              disabled={isUnavailable}
-              aria-busy={toggleStatus === 'pending'}
-              className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full transition-all duration-300 ${
-                isOn
-                  ? 'hover:opacity-80'
-                  : 'bg-[var(--glass-bg)] text-[var(--text-muted)] hover:bg-[var(--glass-bg-hover)]'
-              }`}
-              style={
-                isOn && lightColor
-                  ? {
-                      backgroundColor: `rgba(${lightColor}, 0.22)`,
-                      color: `rgb(${lightColor})`,
-                    }
-                  : undefined
-              }
-              aria-label={`${name}: ${isOn ? t('common.off') || 'Off' : t('common.on') || 'On'}`}
-            >
-              {toggleStatus === 'idle' ? (
-                <Power className="h-4 w-4" />
-              ) : (
-                <ActionFeedbackIndicator status={toggleStatus} className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Brightness slider */}
-        {isDimmable && isOn && (
-          <div className="mt-4">
-            <BrightnessSlider
-              variant="thinLg"
-              value={brightnessPct}
-              disabled={isUnavailable}
-              onChange={(e) => setDragBrightnessPct(parseInt(e.target.value, 10))}
-              onCommit={commitBrightness}
-              ariaValueText={`${brightnessPercent}%`}
-              colorClass={isOn ? 'bg-amber-400' : 'bg-[var(--text-muted)]'}
-              ariaLabel={t('light.brightness') || 'Brightness'}
-            />
-          </div>
+        {status !== 'idle' && (
+          <ActionFeedbackIndicator status={status} className="h-3.5 w-3.5 text-black/60" />
         )}
+      </span>
+    </button>
+  );
+}
 
-        {supportsColorTemp && showWarmth && (
-          <div className="mt-4 border-t border-[var(--glass-border)] pt-4">
-            <WarmthStepSlider
-              presets={warmthPresets}
-              valueIndex={warmthIndex}
-              onCommit={commitWarmth}
-              disabled={isUnavailable}
-              label={t('light.warmth') || 'Värme'}
-              ariaLabel={`${t('light.warmth') || 'Värme'} ${name}`}
-              t={t}
+// ── Room card ────────────────────────────────────────────────────────────
+
+function roomMeta(summary, t) {
+  if (summary.isDead) return [t('lights.noResponse')];
+  const parts = [];
+  if (!summary.isOn) {
+    parts.push(t('lights.roomOff'));
+  } else if (summary.litCount === 1) {
+    parts.push(fill(t('lights.nameOn'), { name: summary.litNames[0] }));
+  } else {
+    parts.push(fill(t('lights.litOf'), { lit: summary.litCount, total: summary.availableCount }));
+  }
+  if (summary.isOn && summary.isDimmable && summary.brightnessPct !== null) {
+    parts.push(`${summary.brightnessPct} %`);
+  }
+  return parts;
+}
+
+function RoomCard({ room, summary, onOpen, onToggle, onBrightness, toggleStatus, t }) {
+  const [brightness, holdBrightness] = useHeldValue(summary.brightnessPct ?? 1);
+  const isLit = summary.isOn && Boolean(summary.color);
+  const meta = roomMeta(summary, t);
+  const warning =
+    !summary.isDead && summary.unavailableCount > 0
+      ? fill(t('lights.notResponding'), { count: summary.unavailableCount })
+      : null;
+
+  return (
+    <div
+      data-testid="light-room"
+      className={`relative rounded-3xl border px-5 py-4 font-sans transition-all duration-500 ${summary.isDead ? 'opacity-45' : ''}`}
+      style={{
+        background: isLit ? litBackground(summary.color) : 'var(--card-bg)',
+        borderColor: isLit ? 'transparent' : 'var(--glass-border)',
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onOpen}
+          disabled={!onOpen}
+          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          aria-label={onOpen ? fill(t('lights.openRoom'), { room: room.name }) : undefined}
+        >
+          <span className="min-w-0 flex-1">
+            <span
+              className="block truncate text-lg leading-tight font-semibold"
+              style={{ color: isLit ? `rgb(${INK})` : 'var(--text-primary)' }}
+            >
+              {room.name}
+            </span>
+            <span
+              className="mt-0.5 line-clamp-2 block text-sm"
+              style={{ color: isLit ? `rgba(${INK}, 0.72)` : 'var(--text-muted)' }}
+            >
+              {meta.join(' · ')}
+              {warning && (
+                <span
+                  className="font-semibold"
+                  style={{ color: isLit ? '#7a2d00' : 'var(--status-warning-fg)' }}
+                >
+                  {' · '}
+                  {warning}
+                </span>
+              )}
+            </span>
+          </span>
+          {onOpen && (
+            <ChevronRight
+              aria-hidden="true"
+              className="h-5 w-5 shrink-0"
+              style={{ color: isLit ? `rgba(${INK}, 0.5)` : 'var(--text-muted)' }}
             />
-          </div>
+          )}
+        </button>
+        {!summary.isDead && (
+          <LightSwitch
+            checked={summary.isOn}
+            onToggle={onToggle}
+            status={toggleStatus}
+            label={`${room.name}: ${summary.isOn ? t('lights.turnOff') : t('lights.turnOn')}`}
+          />
         )}
       </div>
-    );
-  }
-);
+      {isLit && summary.isDimmable && (
+        <div className="mt-3">
+          <LightLevelSlider
+            value={brightness}
+            ink={INK}
+            ariaLabel={fill(t('lights.roomBrightness'), { room: room.name })}
+            onCommit={(pct) => {
+              holdBrightness(pct);
+              onBrightness(pct);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Lamp row (inside a room) ─────────────────────────────────────────────
+
+function LampRow({ entity, name, onToggle, onBrightness, toggleStatus, t }) {
+  const isOn = entity.state === 'on';
+  const isUnavailable = isLightUnavailable(entity);
+  const isDimmable = isLightDimmable(entity);
+  const color = getLightColor(entity);
+  const isLit = isOn && Boolean(color);
+  const [brightness, holdBrightness] = useHeldValue(
+    brightnessToStepPct(entity.attributes?.brightness)
+  );
+  const iconName = entity.attributes?.icon;
+  const Icon = iconName ? getIconComponent(iconName) || Lightbulb : Lightbulb;
+  const meta = isUnavailable
+    ? t('lights.noResponse')
+    : isOn
+      ? isDimmable
+        ? `${brightness} %`
+        : t('lights.on')
+      : t('lights.off');
+
+  return (
+    <div
+      data-testid="light-lamp"
+      className={`rounded-[1.25rem] border px-3.5 py-2.5 font-sans transition-all duration-500 ${isUnavailable ? 'opacity-45' : ''}`}
+      style={{
+        background: isLit ? litBackground(color) : 'var(--card-bg)',
+        borderColor: isLit ? 'transparent' : 'var(--glass-border)',
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+          style={{
+            backgroundColor: isLit ? 'rgba(255, 255, 255, 0.45)' : 'rgba(255, 255, 255, 0.07)',
+            color: isLit ? `rgb(${INK})` : 'var(--text-muted)',
+          }}
+        >
+          <Icon className="h-4 w-4 stroke-[1.75px]" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span
+            className="block truncate text-base leading-tight font-semibold"
+            style={{ color: isLit ? `rgb(${INK})` : 'var(--text-primary)' }}
+          >
+            {name}
+          </span>
+          <span
+            className="block text-[13px]"
+            style={{ color: isLit ? `rgba(${INK}, 0.7)` : 'var(--text-muted)' }}
+          >
+            {meta}
+          </span>
+        </span>
+        {!isUnavailable && (
+          <LightSwitch
+            size="sm"
+            checked={isOn}
+            onToggle={onToggle}
+            status={toggleStatus}
+            label={`${name}: ${isOn ? t('lights.turnOff') : t('lights.turnOn')}`}
+          />
+        )}
+      </div>
+      {isLit && isDimmable && (
+        <div className="mt-2">
+          <LightLevelSlider
+            size="sm"
+            value={brightness}
+            ink={INK}
+            ariaLabel={fill(t('lights.lampBrightness'), { name })}
+            onCommit={(pct) => {
+              holdBrightness(pct);
+              onBrightness(pct);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ── Confirm Button ───────────────────────────────────────────────────────
 
@@ -277,10 +286,11 @@ const ConfirmButton = memo(
           onClick={() => setPending(true)}
           disabled={status === 'pending'}
           aria-busy={status === 'pending'}
-          className={`flex items-center gap-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-2.5 text-sm font-semibold text-[var(--text-secondary)] transition-all hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)] active:scale-95 ${
+          className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 text-sm font-semibold text-[var(--text-primary)] transition-all hover:bg-[var(--glass-bg-hover)] active:scale-95 ${
             pending ? 'opacity-60' : ''
           }`}
         >
+          {status === 'idle' && <Power className="h-4 w-4" aria-hidden="true" />}
           {label}
           {status !== 'idle' && <ActionFeedbackIndicator status={status} className="h-4 w-4" />}
         </button>
@@ -318,90 +328,55 @@ const ConfirmButton = memo(
   }
 );
 
-// ── Sort Dropdown ────────────────────────────────────────────────────────
+// ── Room view ────────────────────────────────────────────────────────────
 
-const SortDropdown = memo(
-  /** @param {{ sortMode: string, onSortChange: (mode: string) => void, t: (key: string) => string }} props */
-  function SortDropdown({ sortMode, onSortChange, t }) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef(null);
+function RoomTones({ room, onTone, t }) {
+  const kelvin = room.lights
+    .map(({ entity }) => entity)
+    .filter((entity) => entity.state === 'on')
+    .map((entity) => getEntityKelvin(entity.attributes))
+    .find((value) => Number.isFinite(value));
+  const activeKey = Number.isFinite(kelvin)
+    ? ROOM_TONES.reduce((best, tone) =>
+        Math.abs(tone.kelvin - kelvin) < Math.abs(best.kelvin - kelvin) ? tone : best
+      ).key
+    : null;
 
-    useEffect(() => {
-      if (!open) return;
-      const handleClick = (e) => {
-        if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-      };
-      document.addEventListener('mousedown', handleClick);
-      return () => document.removeEventListener('mousedown', handleClick);
-    }, [open]);
-
-    const current = SORT_OPTIONS.find((o) => o.key === sortMode) || SORT_OPTIONS[0];
-
-    return (
-      <div className="relative" ref={ref}>
-        <button
-          onClick={() => setOpen((o) => !o)}
-          className="group popup-surface popup-surface-hover flex items-center gap-2 rounded-2xl px-4 py-2.5 transition-all active:scale-95"
-        >
-          <ArrowUpDown className="h-3.5 w-3.5 text-[var(--text-muted)] transition-colors group-hover:text-[var(--accent-color)]" />
-          <span className="text-sm font-semibold text-[var(--text-secondary)]">
-            {t(`lights.sort.${current.key}`) || current.key}
-          </span>
-          <ChevronDown
-            className={`h-3.5 w-3.5 text-[var(--text-muted)] transition-transform duration-500 ${open ? 'rotate-180' : ''}`}
-          />
-        </button>
-
-        {open && (
-          <div
-            className="absolute right-0 z-50 mt-2 min-w-[10rem] overflow-hidden rounded-2xl border shadow-2xl"
-            style={{ backgroundColor: 'var(--modal-bg)', borderColor: 'var(--glass-border)' }}
+  return (
+    <div className="grid grid-cols-4 gap-2">
+      {ROOM_TONES.map((tone) => {
+        const isActive = tone.key === activeKey;
+        return (
+          <button
+            key={tone.key}
+            type="button"
+            onClick={() => onTone(tone.kelvin)}
+            aria-pressed={isActive}
+            className="rounded-2xl py-2.5 text-[13px] font-semibold transition-transform active:scale-95"
+            style={{
+              backgroundColor: `rgb(${TONE_SWATCH[tone.key]})`,
+              color: `rgb(${INK})`,
+              boxShadow: isActive
+                ? `0 0 0 2px var(--bg-primary), 0 0 0 4px rgb(${TONE_SWATCH[tone.key]})`
+                : undefined,
+            }}
           >
-            {SORT_OPTIONS.map(({ key }) => {
-              const active = key === sortMode;
-              return (
-                <button
-                  key={key}
-                  onClick={() => {
-                    onSortChange(key);
-                    setOpen(false);
-                  }}
-                  className={`w-full px-5 py-3 text-left text-sm font-medium transition-all ${
-                    active
-                      ? 'text-[var(--accent-color)]'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]'
-                  }`}
-                  style={{ backgroundColor: active ? 'var(--accent-bg)' : 'transparent' }}
-                >
-                  {t(`lights.sort.${key}`) || key}
-                </button>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    );
-  }
-);
+            {t(`light.warmthPreset.${tone.key}`)}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
-// ── Main Lights Page ─────────────────────────────────────────────────────
+// ── Page ─────────────────────────────────────────────────────────────────
 
-function LightsPage({ entities, callService, conn, pageSettings, pageId, savePageSetting, t }) {
-  const [searchTerm, setSearchTerm] = useState('');
-  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
-  const [sortMode, setSortMode] = useState(() => pageSettings?.[pageId]?.lightsSort || 'status');
-  const [showGroups, setShowGroups] = useState(
-    () => pageSettings?.[pageId]?.lightsShowGroups !== false
-  );
-  const [hideUnavailable, setHideUnavailable] = useState(
-    () => pageSettings?.[pageId]?.lightsHideUnavailable === true
-  );
-  const [collapsedAreas, setCollapsedAreas] = useState(
-    () => new Set(pageSettings?.[pageId]?.lightsCollapsedAreas || DEFAULT_COLLAPSED_LIGHT_AREAS)
-  );
+/** @param {{ entities: any, callService: any, conn: any, t: any, [key: string]: any }} props */
+function LightsPage({ entities, callService, conn, t }) {
   const [areas, setAreas] = useState([]);
+  const [openRoomId, setOpenRoomId] = useState(null);
+  const topRef = useRef(null);
 
-  // Fetch areas for grouping
   useEffect(() => {
     if (!conn) return;
     let cancelled = false;
@@ -415,522 +390,195 @@ function LightsPage({ entities, callService, conn, pageSettings, pageId, savePag
     };
   }, [conn]);
 
-  // Build area lookup from enriched entity attributes
   const areaMap = useMemo(() => {
     const map = new Map();
     areas.forEach((a) => map.set(a.area_id, a.name || a.area_id));
     return map;
   }, [areas]);
 
-  // Rooms follow the area order set in Home Assistant
+  // Rooms follow the area order set in Home Assistant.
   const areaOrder = useMemo(() => {
     const order = new Map();
     areas.forEach((a, index) => order.set(a.name || a.area_id, index));
     return order;
   }, [areas]);
 
-  // Persist sort preference
-  const handleSortChange = useCallback(
-    (mode) => {
-      setSortMode(mode);
-      if (savePageSetting && pageId) {
-        savePageSetting(pageId, 'lightsSort', mode);
-      }
-    },
-    [savePageSetting, pageId]
-  );
-
-  const handleToggleGroups = useCallback(() => {
-    setShowGroups((prev) => {
-      const next = !prev;
-      if (savePageSetting && pageId) {
-        savePageSetting(pageId, 'lightsShowGroups', next);
-      }
-      return next;
-    });
-  }, [savePageSetting, pageId]);
-
-  const handleToggleUnavailable = useCallback(() => {
-    setHideUnavailable((prev) => {
-      const next = !prev;
-      if (savePageSetting && pageId) {
-        savePageSetting(pageId, 'lightsHideUnavailable', next);
-      }
-      return next;
-    });
-  }, [savePageSetting, pageId]);
-
-  const handleToggleAreaCollapsed = useCallback(
-    (areaName) => {
-      setCollapsedAreas((previous) => {
-        const next = new Set(previous);
-        if (next.has(areaName)) next.delete(areaName);
-        else next.add(areaName);
-        if (savePageSetting && pageId) {
-          savePageSetting(pageId, 'lightsCollapsedAreas', [...next]);
-        }
-        return next;
-      });
-    },
-    [savePageSetting, pageId]
-  );
-
-  // Get area name for a light entity using enriched attributes
   const getAreaName = useCallback(
     (entity) => {
       const a = entity.attributes || {};
-      // Enriched from entity/device registry
       if (a.area_id && areaMap.has(a.area_id)) return areaMap.get(a.area_id);
-      if (a.area_name) return a.area_name;
-      return null;
+      return a.area_name || null;
     },
     [areaMap]
   );
 
-  // All light entities
-  const allLights = useMemo(() => {
-    return Object.values(entities).filter(
-      (e) => e.entity_id.startsWith('light.') && e.state !== undefined
-    );
-  }, [entities]);
-
-  // Separate groups and individual lights
-  const { groups, individuals } = useMemo(() => {
-    const grps = [];
-    const indiv = [];
-    allLights.forEach((e) => {
-      const subEntities = e.attributes?.entity_id;
-      if (Array.isArray(subEntities) && subEntities.length > 0) {
-        grps.push(e);
-      } else {
-        indiv.push(e);
-      }
-    });
-    return { groups: grps, individuals: indiv };
-  }, [allLights]);
-
-  // A group named in an area's allowlist (e.g. a Hue zone) stands in for its
-  // member lamps, unless a member is already shown on its own under that name
-  // (a zone "Tak" around the lamp "Tak" stays hidden).
-  const isAllowlistedGroup = useCallback(
-    (entity) => {
-      const members = entity.attributes?.entity_id;
-      if (!Array.isArray(members) || members.length === 0) return false;
-      const allowed = DEFAULT_AREA_LIGHT_ALLOWLIST[getAreaName(entity)];
-      if (!allowed?.has(entity.attributes?.friendly_name || entity.entity_id)) return false;
-      return !members.some((memberId) => {
-        const member = entities[memberId];
-        const memberMembers = member?.attributes?.entity_id;
-        const memberIsGroup = Array.isArray(memberMembers) && memberMembers.length > 0;
-        return (
-          member && !memberIsGroup && allowed.has(member.attributes?.friendly_name || memberId)
-        );
-      });
-    },
-    [entities, getAreaName]
+  const otherLabel = t('lights.noArea') || 'Other';
+  const rooms = useMemo(
+    () => buildLightRooms(entities, { getAreaName, areaOrder, otherLabel }),
+    [entities, getAreaName, areaOrder, otherLabel]
   );
-
-  const visibleBase = useMemo(
-    () =>
-      showGroups
-        ? allLights
-        : [...individuals, ...groups.filter((entity) => isAllowlistedGroup(entity))],
-    [allLights, individuals, groups, showGroups, isAllowlistedGroup]
+  const summaries = useMemo(
+    () => new Map(rooms.map((room) => [room.id, summarizeLightRoom(room)])),
+    [rooms]
   );
+  const litCount = rooms.reduce((sum, room) => sum + summaries.get(room.id).litCount, 0);
+  const openRoom = rooms.find((room) => room.id === openRoomId) || null;
 
-  // Count unavailable before filtering
-  const unavailableCount = useMemo(() => {
-    const base = visibleBase;
-    return base.filter((e) => e.state === 'unavailable' || e.state === 'unknown').length;
-  }, [visibleBase]);
-
-  // Filter by search + unavailable toggle
-  const filteredLights = useMemo(() => {
-    let base = visibleBase;
-    if (hideUnavailable) {
-      base = base.filter((e) => e.state !== 'unavailable' && e.state !== 'unknown');
-    }
-    if (!searchTerm.trim()) return base;
-    const term = searchTerm.toLowerCase();
-    return base.filter((e) => {
-      const name = (e.attributes?.friendly_name || e.entity_id).toLowerCase();
-      const area = (getAreaName(e) || '').toLowerCase();
-      return name.includes(term) || area.includes(term) || e.entity_id.toLowerCase().includes(term);
-    });
-  }, [visibleBase, hideUnavailable, searchTerm, getAreaName]);
-
-  // Sort lights
-  const sortedLights = useMemo(() => {
-    const list = [...filteredLights];
-    const sorters = {
-      status: (a, b) => {
-        const aOn = a.state === 'on' ? 0 : 1;
-        const bOn = b.state === 'on' ? 0 : 1;
-        if (aOn !== bOn) return aOn - bOn;
-        // Secondary: brightness desc
-        const aBr = a.attributes?.brightness || 0;
-        const bBr = b.attributes?.brightness || 0;
-        if (aBr !== bBr) return bBr - aBr;
-        const aName = a.attributes?.friendly_name || a.entity_id;
-        const bName = b.attributes?.friendly_name || b.entity_id;
-        return aName.localeCompare(bName);
-      },
-      'name-az': (a, b) => {
-        const aName = a.attributes?.friendly_name || a.entity_id;
-        const bName = b.attributes?.friendly_name || b.entity_id;
-        return aName.localeCompare(bName);
-      },
-      'name-za': (a, b) => {
-        const aName = a.attributes?.friendly_name || a.entity_id;
-        const bName = b.attributes?.friendly_name || b.entity_id;
-        return bName.localeCompare(aName);
-      },
-      brightness: (a, b) => {
-        const aBr = a.state === 'on' ? a.attributes?.brightness || 0 : -1;
-        const bBr = b.state === 'on' ? b.attributes?.brightness || 0 : -1;
-        if (aBr !== bBr) return bBr - aBr;
-        const aName = a.attributes?.friendly_name || a.entity_id;
-        const bName = b.attributes?.friendly_name || b.entity_id;
-        return aName.localeCompare(bName);
-      },
-      area: (a, b) => {
-        const aArea = getAreaName(a) || '\uffff';
-        const bArea = getAreaName(b) || '\uffff';
-        if (aArea !== bArea) {
-          const aIndex = areaOrder.get(aArea) ?? Infinity;
-          const bIndex = areaOrder.get(bArea) ?? Infinity;
-          if (aIndex !== bIndex) return aIndex - bIndex;
-          return aArea.localeCompare(bArea);
-        }
-        const aOn = a.state === 'on' ? 0 : 1;
-        const bOn = b.state === 'on' ? 0 : 1;
-        if (aOn !== bOn) return aOn - bOn;
-        const aName = a.attributes?.friendly_name || a.entity_id;
-        const bName = b.attributes?.friendly_name || b.entity_id;
-        return aName.localeCompare(bName);
-      },
-      unavailable: (a, b) => {
-        const aUn = a.state === 'unavailable' || a.state === 'unknown' ? 0 : 1;
-        const bUn = b.state === 'unavailable' || b.state === 'unknown' ? 0 : 1;
-        if (aUn !== bUn) return aUn - bUn;
-        const aName = a.attributes?.friendly_name || a.entity_id;
-        const bName = b.attributes?.friendly_name || b.entity_id;
-        return aName.localeCompare(bName);
-      },
-    };
-    list.sort(sorters[sortMode] || sorters['status']);
-    return list;
-  }, [filteredLights, sortMode, getAreaName, areaOrder]);
-
-  const findAreaGroup = useCallback((lights, areaName) => {
-    const normalizedArea = areaName.trim().toLocaleLowerCase();
-    return lights.find((entity) => {
-      const members = entity.attributes?.entity_id;
-      const name = entity.attributes?.friendly_name || entity.entity_id;
-      return (
-        Array.isArray(members) &&
-        members.length > 0 &&
-        name.trim().toLocaleLowerCase() === normalizedArea
-      );
-    });
-  }, []);
-
-  const collapsedEntityIds = useMemo(() => {
-    const hidden = new Set();
-    if (sortMode !== 'area' || searchTerm.trim()) return hidden;
-
-    Object.entries(DEFAULT_AREA_LIGHT_ALLOWLIST).forEach(([areaName, allowedNames]) => {
-      sortedLights.forEach((entity) => {
-        if (getAreaName(entity) !== areaName) return;
-        const name = entity.attributes?.friendly_name || entity.entity_id;
-        const members = entity.attributes?.entity_id;
-        const isGroup = Array.isArray(members) && members.length > 0;
-        // Allowlisted lamps stay; groups only when they stand in for their members.
-        if (isGroup ? !isAllowlistedGroup(entity) : !allowedNames.has(name)) {
-          hidden.add(entity.entity_id);
-        }
-      });
-    });
-
-    collapsedAreas.forEach((areaName) => {
-      if (Object.hasOwn(DEFAULT_AREA_LIGHT_ALLOWLIST, areaName)) return;
-      const areaLights = sortedLights.filter((entity) => getAreaName(entity) === areaName);
-      const areaGroup = findAreaGroup(areaLights, areaName);
-      if (!areaGroup) return;
-      areaLights.forEach((entity) => {
-        if (entity.entity_id !== areaGroup.entity_id) hidden.add(entity.entity_id);
-      });
-    });
-    return hidden;
-  }, [
-    collapsedAreas,
-    sortedLights,
-    getAreaName,
-    findAreaGroup,
-    isAllowlistedGroup,
-    searchTerm,
-    sortMode,
-  ]);
-
-  const displayedLights = useMemo(
-    () => sortedLights.filter((entity) => !collapsedEntityIds.has(entity.entity_id)),
-    [sortedLights, collapsedEntityIds]
-  );
-
-  // Group by area when sort mode is 'area'
-  const areaGroups = useMemo(() => {
-    if (sortMode !== 'area') return null;
-    const groups = new Map();
-    displayedLights.forEach((e) => {
-      const area = getAreaName(e) || t('lights.noArea') || 'Other';
-      if (!groups.has(area)) groups.set(area, []);
-      groups.get(area).push(e);
-    });
-    return groups;
-  }, [sortMode, displayedLights, getAreaName, t]);
-
-  const onCount = displayedLights.filter((e) => e.state === 'on').length;
-  const totalCount = displayedLights.length;
+  useEffect(() => {
+    topRef.current?.scrollIntoView?.({ block: 'start' });
+  }, [openRoomId]);
 
   const { getStatus, runAction } = useActionFeedback();
 
-  const handleToggle = useCallback(
-    (entityId) => {
-      runAction(entityId, () => callService('light', 'toggle', { entity_id: entityId }));
+  const toggleRoom = useCallback(
+    (room) => {
+      const summary = summaries.get(room.id);
+      runAction(room.id, () =>
+        callService('light', summary.isOn ? 'turn_off' : 'turn_on', {
+          entity_id: lightRoomTarget(room),
+        })
+      );
     },
+    [summaries, callService, runAction]
+  );
+
+  const setRoomBrightness = useCallback(
+    (room, pct) =>
+      callService('light', 'turn_on', { entity_id: lightRoomTarget(room), brightness_pct: pct }),
+    [callService]
+  );
+
+  const setRoomTone = useCallback(
+    (room, kelvin) =>
+      callService('light', 'turn_on', {
+        entity_id: room.groupId
+          ? room.groupId
+          : room.lights
+              .map(({ entity }) => entity)
+              .filter((entity) => !isLightUnavailable(entity) && supportsLightWarmth(entity))
+              .map((entity) => entity.entity_id),
+        color_temp_kelvin: kelvin,
+      }),
+    [callService]
+  );
+
+  const toggleLamp = useCallback(
+    (entityId) =>
+      runAction(entityId, () => callService('light', 'toggle', { entity_id: entityId })),
     [callService, runAction]
   );
 
-  // Sliders call these once per release, with an already stepped value.
-  const handleBrightness = useCallback(
-    (entityId, pct) => {
-      callService('light', 'turn_on', { entity_id: entityId, brightness_pct: pct });
-    },
+  const setLampBrightness = useCallback(
+    (entityId, pct) =>
+      callService('light', 'turn_on', { entity_id: entityId, brightness_pct: pct }),
     [callService]
   );
 
-  const handleWarmth = useCallback(
-    (entityId, kelvin) => {
-      callService('light', 'turn_on', { entity_id: entityId, color_temp_kelvin: kelvin });
-    },
-    [callService]
-  );
-
-  const handleAllOff = useCallback(() => {
+  const turnOffAll = useCallback(() => {
     runAction('all-off', () =>
       Promise.all(
-        displayedLights
-          .filter((e) => e.state === 'on')
-          .map((e) => callService('light', 'turn_off', { entity_id: e.entity_id }))
+        rooms
+          .filter((room) => summaries.get(room.id).isOn)
+          .map((room) => callService('light', 'turn_off', { entity_id: lightRoomTarget(room) }))
       )
     );
-  }, [displayedLights, callService, runAction]);
+  }, [rooms, summaries, callService, runAction]);
 
-  const handleAllOn = useCallback(() => {
-    runAction('all-on', () =>
-      Promise.all(
-        displayedLights
-          .filter((e) => e.state !== 'on' && e.state !== 'unavailable' && e.state !== 'unknown')
-          .map((e) => callService('light', 'turn_on', { entity_id: e.entity_id }))
-      )
+  const renderRoomCard = (room, { canOpen }) => {
+    const summary = summaries.get(room.id);
+    return (
+      <RoomCard
+        key={room.id}
+        room={room}
+        summary={summary}
+        onOpen={canOpen && !summary.isDead ? () => setOpenRoomId(room.id) : null}
+        onToggle={() => toggleRoom(room)}
+        onBrightness={(pct) => setRoomBrightness(room, pct)}
+        toggleStatus={getStatus(room.id)}
+        t={t}
+      />
     );
-  }, [displayedLights, callService, runAction]);
+  };
 
-  const renderTile = (entity) => (
-    <LightTile
-      key={entity.entity_id}
-      entity={entity}
-      areaName={getAreaName(entity)}
-      onToggle={handleToggle}
-      onBrightness={handleBrightness}
-      onWarmth={handleWarmth}
-      toggleStatus={getStatus(entity.entity_id)}
-      t={t}
-    />
-  );
-
-  const renderGrid = (lights) => (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {lights.map(renderTile)}
-    </div>
-  );
+  if (openRoom) {
+    const summary = summaries.get(openRoom.id);
+    const lamps = [...openRoom.lights, ...(openRoom.extras || [])].sort(
+      (a, b) => Number(isLightUnavailable(a.entity)) - Number(isLightUnavailable(b.entity))
+    );
+    return (
+      <div ref={topRef} className="animate-in fade-in mx-auto max-w-2xl px-4 pb-8 duration-300">
+        <button
+          type="button"
+          onClick={() => setOpenRoomId(null)}
+          className="mb-3 flex min-h-11 items-center gap-1 pr-3 text-[15px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+          {t('lights.pageTitle') || 'Lights'}
+        </button>
+        {renderRoomCard(openRoom, { canOpen: false })}
+        {summary.supportsWarmth && (
+          <section className="mt-6">
+            <h3 className="mb-2.5 px-1 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+              {t('lights.roomTone')}
+            </h3>
+            <RoomTones room={openRoom} onTone={(kelvin) => setRoomTone(openRoom, kelvin)} t={t} />
+          </section>
+        )}
+        <section className="mt-6">
+          <h3 className="mb-2.5 px-1 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
+            {t('lights.lamps')}
+          </h3>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {lamps.map(({ entity, name }) => (
+              <LampRow
+                key={entity.entity_id}
+                entity={entity}
+                name={name}
+                onToggle={() => toggleLamp(entity.entity_id)}
+                onBrightness={(pct) => setLampBrightness(entity.entity_id, pct)}
+                toggleStatus={getStatus(entity.entity_id)}
+                t={t}
+              />
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div className="animate-in fade-in zoom-in px-4 pb-8 duration-500">
-      {/* ── Header ──────────────────────────────────────────────────── */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            {t('lights.pageTitle') || t('addCard.type.light') || 'Lights'}
+    <div ref={topRef} className="animate-in fade-in mx-auto max-w-5xl px-4 pb-8 duration-300">
+      <div className="mb-5 flex items-end justify-between gap-4 px-1">
+        <div className="min-w-0">
+          <h2 className="text-3xl font-bold tracking-tight text-[var(--text-primary)]">
+            {t('lights.pageTitle') || 'Lights'}
           </h2>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            {onCount} {(t('common.on') || 'On').toLowerCase()} · {totalCount}{' '}
-            {t('lights.total') || 'total'}
+          <p className="mt-1 text-[15px] text-[var(--text-secondary)]">
+            {litCount === 0
+              ? t('lights.allDark')
+              : fill(litCount === 1 ? t('lights.litSummaryOne') : t('lights.litSummary'), {
+                  count: litCount,
+                })}
           </p>
         </div>
-        {totalCount > 0 && (
-          <div className="flex gap-2">
-            <ConfirmButton
-              label={t('lights.allOn') || 'All on'}
-              confirmLabel={t('lights.confirmAllOn') || 'Turn on all lights?'}
-              onConfirm={handleAllOn}
-              status={getStatus('all-on')}
-              t={t}
-            />
-            <ConfirmButton
-              label={t('lights.allOff') || 'All off'}
-              confirmLabel={t('lights.confirmAllOff') || 'Turn off all lights?'}
-              onConfirm={handleAllOff}
-              status={getStatus('all-off')}
-              t={t}
-            />
-          </div>
+        {litCount > 0 && (
+          <ConfirmButton
+            label={t('lights.turnOffAll')}
+            confirmLabel={t('lights.confirmAllOff') || 'Turn off all lights?'}
+            onConfirm={turnOffAll}
+            status={getStatus('all-off')}
+            t={t}
+          />
         )}
       </div>
 
-      {/* ── Toolbar: search + sort + filters ────────────────────────── */}
-      {allLights.length > 0 && (
-        <div className="mb-5 flex flex-wrap items-center gap-3">
-          {/* Search */}
-          <div
-            className={`relative min-w-0 ${isMobileSearchOpen ? 'order-first basis-full' : ''} sm:flex-1 sm:basis-auto`}
-          >
-            {!isMobileSearchOpen && (
-              <button
-                type="button"
-                onClick={() => setIsMobileSearchOpen(true)}
-                className="popup-surface flex h-[42px] w-[42px] items-center justify-center rounded-2xl text-[var(--text-secondary)] transition-all active:scale-95 sm:hidden"
-                aria-label={t('lights.search') || 'Search lights'}
-                title={t('lights.search') || 'Search lights'}
-              >
-                <Search className="h-4 w-4" />
-              </button>
-            )}
-            <div className={`${isMobileSearchOpen ? 'block' : 'hidden'} relative sm:block`}>
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder={t('lights.search') || 'Search lights...'}
-                className="popup-surface w-full rounded-2xl py-2.5 pr-9 pl-10 text-sm text-[var(--text-primary)] transition-colors outline-none placeholder:text-[var(--text-muted)]"
-                autoFocus={isMobileSearchOpen}
-              />
-              {(searchTerm || isMobileSearchOpen) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchTerm('');
-                    setIsMobileSearchOpen(false);
-                  }}
-                  className="absolute top-1/2 right-3 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded-full bg-[var(--glass-bg)] text-[var(--text-muted)] transition-colors hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]"
-                  aria-label={t('common.close') || 'Clear'}
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Sort dropdown */}
-          <SortDropdown sortMode={sortMode} onSortChange={handleSortChange} t={t} />
-
-          {/* Show/hide groups toggle */}
-          {groups.length > 0 && (
-            <button
-              onClick={handleToggleGroups}
-              className={`rounded-2xl border px-3 py-2.5 text-sm font-semibold transition-all active:scale-95 ${
-                showGroups
-                  ? 'border-[var(--accent-color)] bg-[var(--accent-bg)] text-[var(--accent-color)]'
-                  : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)]'
-              }`}
-              title={t('lights.toggleGroups') || 'Show groups'}
-            >
-              {t('lights.groups') || 'Groups'} ({groups.length})
-            </button>
-          )}
-
-          {/* Hide unavailable toggle */}
-          {unavailableCount > 0 && (
-            <button
-              onClick={handleToggleUnavailable}
-              className={`flex items-center gap-1.5 rounded-2xl border px-3 py-2.5 text-sm font-semibold transition-all active:scale-95 ${
-                hideUnavailable
-                  ? 'border-[var(--accent-color)] bg-[var(--accent-bg)] text-[var(--accent-color)]'
-                  : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)]'
-              }`}
-              title={t('lights.toggleUnavailable') || 'Hide unavailable'}
-            >
-              <AlertTriangle className="h-3 w-3" />
-              {hideUnavailable
-                ? t('lights.hiddenUnavailable') || 'Hidden'
-                : t('lights.unavailable') || 'Unavailable'}{' '}
-              ({unavailableCount})
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* ── Content ─────────────────────────────────────────────────── */}
-      {totalCount > 0 ? (
-        areaGroups ? (
-          // Area-grouped layout
-          <div className="space-y-6">
-            {[...areaGroups.entries()].map(([areaName, lights]) => {
-              const fullAreaLights = sortedLights.filter(
-                (entity) => getAreaName(entity) === areaName
-              );
-              const canCollapse =
-                !Object.hasOwn(DEFAULT_AREA_LIGHT_ALLOWLIST, areaName) &&
-                Boolean(findAreaGroup(fullAreaLights, areaName));
-              const isCollapsed = collapsedAreas.has(areaName);
-
-              return (
-                <div key={areaName}>
-                  <div className="mb-3 flex items-center gap-3">
-                    <h3 className="text-sm font-semibold text-[var(--text-secondary)]">
-                      {areaName}
-                    </h3>
-                    <div className="h-px flex-1 bg-[var(--glass-border)]" />
-                    <span className="text-[11px] text-[var(--text-muted)]">
-                      {lights.filter((e) => e.state === 'on').length}/{lights.length}
-                    </span>
-                    {canCollapse && (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleAreaCollapsed(areaName)}
-                        className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-all active:scale-95 ${
-                          isCollapsed
-                            ? 'border-[var(--accent-color)] bg-[var(--accent-bg)] text-[var(--accent-color)]'
-                            : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-muted)] hover:bg-[var(--glass-bg-hover)]'
-                        }`}
-                        title={`${isCollapsed ? t('common.show') || 'Show' : t('common.hide') || 'Hide'} ${areaName}`}
-                        aria-label={`${isCollapsed ? t('common.show') || 'Show' : t('common.hide') || 'Hide'} ${areaName}`}
-                      >
-                        {isCollapsed ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                      </button>
-                    )}
-                  </div>
-                  {renderGrid(lights)}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          renderGrid(displayedLights)
-        )
-      ) : searchTerm ? (
-        <div className="flex min-h-[30vh] flex-col items-center justify-center text-center">
-          <Search className="mb-4 h-10 w-10 text-[var(--text-muted)] opacity-40" />
-          <p className="text-lg text-[var(--text-secondary)]">
-            {t('lights.noResults') || 'No lights match your search'}
-          </p>
+      {rooms.length > 0 ? (
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {rooms.map((room) => renderRoomCard(room, { canOpen: true }))}
         </div>
       ) : (
         <div className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-          <div className="mb-6 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] p-5 shadow-lg shadow-black/5">
-            <Lightbulb className="h-12 w-12 text-[var(--text-primary)] opacity-60" />
-          </div>
+          <Lightbulb className="mb-4 h-12 w-12 text-[var(--text-muted)] opacity-60" />
           <p className="text-lg text-[var(--text-secondary)]">
             {t('lights.noLights') || 'No lights found'}
           </p>
