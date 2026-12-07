@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.101
+
+- Lamps hidden in Home Assistant are left out of the lights tab. A Hue zone made only of hidden lamps in one room is shown as one lamp there instead.
+
 ## 1.23.0-adam.100
 
 - Star lamps in a room on the lights tab to put them on a favourites card at the top of the home page. Tap a tile to switch the lamp; the card goes away when the last star is removed.
