@@ -155,6 +155,60 @@ describe('FavoriteLightsCard', () => {
     expect(callService).toHaveBeenCalledWith('light', 'toggle', { entity_id: 'light.candle' });
   });
 
+  it('dims a lamp with a sideways swipe, sent once on release, without toggling it', () => {
+    const callService = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FavoriteLightsCard
+        cardId="favorite_lights"
+        entityIds={['light.candle', 'light.tak']}
+        entities={entities}
+        callService={callService}
+        t={t}
+      />
+    );
+    const tile = screen.getByRole('button', { name: 'Julstjärna: Släck' });
+    // 12 steps over 240 px: 20 px a step. The lamp is at 50 %.
+    tile.getBoundingClientRect = () => ({ width: 240 });
+    fireEvent.pointerDown(tile, { pointerId: 1, clientX: 100, clientY: 10 });
+    fireEvent.pointerMove(tile, { pointerId: 1, clientX: 120, clientY: 12 });
+    fireEvent.pointerMove(tile, { pointerId: 1, clientX: 140, clientY: 12 });
+    expect(tile).toHaveTextContent('Hall · 70 %');
+    expect(callService).not.toHaveBeenCalled();
+    fireEvent.pointerUp(tile, { pointerId: 1, clientX: 140, clientY: 12 });
+    fireEvent.click(tile);
+    expect(callService).toHaveBeenCalledTimes(1);
+    expect(callService).toHaveBeenCalledWith('light', 'turn_on', {
+      entity_id: 'light.candle',
+      brightness_pct: 70,
+    });
+  });
+
+  it('leaves the page scrolling to up-and-down drags and keeps an off lamp off on a left swipe', () => {
+    const callService = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FavoriteLightsCard
+        cardId="favorite_lights"
+        entityIds={['light.candle', 'light.tak']}
+        entities={entities}
+        callService={callService}
+        t={t}
+      />
+    );
+    const lit = screen.getByRole('button', { name: 'Julstjärna: Släck' });
+    lit.getBoundingClientRect = () => ({ width: 240 });
+    fireEvent.pointerDown(lit, { pointerId: 1, clientX: 100, clientY: 10 });
+    fireEvent.pointerMove(lit, { pointerId: 1, clientX: 112, clientY: 60 });
+    fireEvent.pointerUp(lit, { pointerId: 1, clientX: 112, clientY: 60 });
+    expect(lit).toHaveTextContent('Hall · 50 %');
+
+    const off = screen.getByRole('button', { name: 'Tak: Tänd' });
+    off.getBoundingClientRect = () => ({ width: 240 });
+    fireEvent.pointerDown(off, { pointerId: 2, clientX: 100, clientY: 10 });
+    fireEvent.pointerMove(off, { pointerId: 2, clientX: 40, clientY: 10 });
+    fireEvent.pointerUp(off, { pointerId: 2, clientX: 40, clientY: 10 });
+    expect(callService).not.toHaveBeenCalled();
+  });
+
   it('explains how to add lamps when none are starred', () => {
     render(
       <FavoriteLightsCard cardId="favorite_lights" entityIds={[]} entities={entities} t={t} />

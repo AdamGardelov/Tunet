@@ -1650,5 +1650,6 @@
   "lights.unfavorite": "Fjern {name} fra hjemfanen",
   "lights.favoriteOn": "Vises på hjemfanen",
   "lights.favoriteOff": "Vis på hjemfanen",
-  "lights.favoritesEmpty": "Stjernemerk lamper på lysfanen så havner de her"
+  "lights.favoritesEmpty": "Stjernemerk lamper på lysfanen så havner de her",
+  "lights.swipeHint": "Sveip sidelengs for å endre lysstyrken"
 }

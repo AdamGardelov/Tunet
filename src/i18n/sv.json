@@ -1650,5 +1650,6 @@
   "lights.unfavorite": "Ta bort {name} från hemfliken",
   "lights.favoriteOn": "Visas på hemfliken",
   "lights.favoriteOff": "Visa på hemfliken",
-  "lights.favoritesEmpty": "Stjärnmärk lampor på lampfliken så hamnar de här"
+  "lights.favoritesEmpty": "Stjärnmärk lampor på lampfliken så hamnar de här",
+  "lights.swipeHint": "Svep i sidled för att ändra ljusstyrkan"
 }

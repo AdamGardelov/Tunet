@@ -1650,5 +1650,6 @@
   "lights.unfavorite": "Remove {name} from the home tab",
   "lights.favoriteOn": "Shown on the home tab",
   "lights.favoriteOff": "Show on the home tab",
-  "lights.favoritesEmpty": "Star lamps on the lights tab to see them here"
+  "lights.favoritesEmpty": "Star lamps on the lights tab to see them here",
+  "lights.swipeHint": "Swipe sideways to change the brightness"
 }
