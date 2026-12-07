@@ -1,0 +1,216 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import HomeTasksCard from '../components/cards/HomeTasksCard';
+import { getDeviceRegistry, getEntityRegistry } from '../services/haClient';
+import {
+  batteryDeviceName,
+  buildHomeTasks,
+  splitPartName,
+  visibleHomeTasks,
+} from '../utils/homeTasks';
+
+vi.mock('../services/haClient', () => ({
+  getEntityRegistry: vi.fn(),
+  getDeviceRegistry: vi.fn(),
+}));
+
+const state = (entityId, value, attributes = {}) => ({
+  entity_id: entityId,
+  state: String(value),
+  attributes: { friendly_name: entityId, ...attributes },
+});
+const battery = (id, name, pct) =>
+  state(id, pct, { friendly_name: name, device_class: 'battery', unit_of_measurement: '%' });
+
+const home = () => ({
+  'sensor.kontor_tak_batteri': battery('sensor.kontor_tak_batteri', 'Kontor tak Batteri', 7),
+  'sensor.bedroom_switch_batteri': battery(
+    'sensor.bedroom_switch_batteri',
+    'Bedroom switch Batteri',
+    36
+  ),
+  'sensor.adams_iphone_battery_level': battery(
+    'sensor.adams_iphone_battery_level',
+    'Adams iPhone Battery Level',
+    5
+  ),
+  'sensor.tab_battery_level': battery('sensor.tab_battery_level', 'Tab Battery level', 4),
+  'sensor.ceed_ev_battery_level': battery(
+    'sensor.ceed_ev_battery_level',
+    'CEED EV-batterinivå',
+    14
+  ),
+  'binary_sensor.ceed_ev_battery_plug': state('binary_sensor.ceed_ev_battery_plug', 'off'),
+  'sensor.dammit_filtertid_kvar': state('sensor.dammit_filtertid_kvar', 107.5, {
+    friendly_name: 'Dammit Återstående tid för filtret',
+    unit_of_measurement: 'h',
+  }),
+  'sensor.dammit_huvudborste_tid_kvar': state('sensor.dammit_huvudborste_tid_kvar', 257.5, {
+    friendly_name: 'Dammit Återstående tid för huvudborsten',
+    unit_of_measurement: 'h',
+  }),
+  'binary_sensor.ceed_tire_pressure_all': state('binary_sensor.ceed_tire_pressure_all', 'on', {
+    friendly_name: 'CEED Däcktryck',
+    device_class: 'problem',
+  }),
+  'binary_sensor.ceed_brake_fluid_warning': state('binary_sensor.ceed_brake_fluid_warning', 'off', {
+    device_class: 'problem',
+  }),
+  'update.home_assistant_core_update': state('update.home_assistant_core_update', 'on', {
+    title: 'Home Assistant Core',
+    installed_version: '2026.12.0',
+    latest_version: '2026.12.1',
+  }),
+  'update.skipped': state('update.skipped', 'on', {
+    title: 'Skippad',
+    installed_version: '1',
+    latest_version: '2',
+    skipped_version: '2',
+  }),
+  'light.garderob': state('light.garderob', 'unavailable'),
+  'sensor.garderob_temp': state('sensor.garderob_temp', 'unavailable'),
+  'sensor.iphone_steps': state('sensor.iphone_steps', 'unavailable'),
+});
+
+const entityRegistry = [
+  { entity_id: 'light.garderob', device_id: 'd-garderob' },
+  { entity_id: 'sensor.garderob_temp', device_id: 'd-garderob' },
+  { entity_id: 'sensor.iphone_steps', device_id: 'd-iphone' },
+  { entity_id: 'sensor.adams_iphone_battery_level', device_id: 'd-iphone' },
+];
+const deviceRegistry = [
+  { id: 'd-garderob', name: 'Sensor garderob', name_by_user: null },
+  { id: 'd-iphone', name: 'Adams iPhone' },
+];
+
+describe('buildHomeTasks', () => {
+  it('finds what needs doing, most pressing first', () => {
+    const tasks = buildHomeTasks(home(), {
+      entityRegistry,
+      deviceRegistry,
+      repairs: [{ domain: 'hue', issue_id: 'x', severity: 'warning', ignored: false }],
+    });
+    expect(tasks.map((task) => task.key)).toEqual([
+      'problem:binary_sensor.ceed_tire_pressure_all',
+      'battery:sensor.kontor_tak_batteri',
+      'car:sensor.ceed_ev_battery_level',
+      'part:sensor.dammit_filtertid_kvar',
+      'repairs:hue.x',
+      'update:update.home_assistant_core_update:2026.12.1',
+      'offline:d-garderob',
+    ]);
+    const byKind = Object.fromEntries(tasks.map((task) => [task.kind, task]));
+    expect(byKind.battery.title.vars).toEqual({ name: 'Kontor tak' });
+    expect(byKind.battery.urgent).toBe(true);
+    expect(byKind.car.title.vars).toEqual({ name: 'CEED' });
+    expect(byKind.part.title.vars).toEqual({ device: 'Dammit', part: 'filtret' });
+    expect(byKind.part.detail).toEqual({ key: 'homeTasks.left.days', vars: { count: 4 } });
+    expect(byKind.offline.title).toEqual({
+      key: 'homeTasks.offlineOne',
+      vars: { name: 'Sensor garderob' },
+    });
+  });
+
+  it('leaves out a plugged-in car, hidden entities and devices until the registries are read', () => {
+    const entities = {
+      ...home(),
+      'binary_sensor.ceed_ev_battery_plug': state('binary_sensor.ceed_ev_battery_plug', 'on'),
+    };
+    const kinds = buildHomeTasks(entities).map((task) => task.kind);
+    expect(kinds).not.toContain('car');
+    expect(kinds).not.toContain('offline');
+
+    const hidden = buildHomeTasks(home(), {
+      entityRegistry: [
+        ...entityRegistry,
+        { entity_id: 'sensor.kontor_tak_batteri', hidden_by: 'user' },
+      ],
+      deviceRegistry,
+    });
+    expect(hidden.map((task) => task.kind)).not.toContain('battery');
+  });
+
+  it('names things the way a person would', () => {
+    expect(batteryDeviceName('Hall knapp Batteri')).toBe('Hall knapp');
+    expect(batteryDeviceName('Door sensor Battery level')).toBe('Door sensor');
+    expect(splitPartName('Robo Filter time left')).toEqual({ device: 'Robo', part: 'Filter' });
+    const [clean] = buildHomeTasks({
+      'sensor.dammit_sensor_tid_kvar': state('sensor.dammit_sensor_tid_kvar', 20, {
+        friendly_name: 'Dammit Återstående tid för sensorn',
+        unit_of_measurement: 'h',
+      }),
+    });
+    expect(clean.title).toEqual({
+      key: 'homeTasks.cleanPart',
+      vars: { device: 'Dammit', part: 'sensorn' },
+    });
+  });
+
+  it('keeps put-aside tasks out', () => {
+    const tasks = buildHomeTasks(home());
+    const visible = visibleHomeTasks(tasks, { 'battery:sensor.kontor_tak_batteri': 1 });
+    expect(visible.map((task) => task.key)).not.toContain('battery:sensor.kontor_tak_batteri');
+  });
+});
+
+const sv = {
+  'homeTasks.title': 'Att ordna',
+  'homeTasks.battery': 'Byt batteri i {name}',
+  'homeTasks.percent': '{pct} %',
+  'homeTasks.dismiss': 'Dölj {title} tills det ändras',
+  'homeTasks.update': 'Uppdatera {name}',
+  'homeTasks.versions': '{from} → {to}',
+};
+const t = (key) => sv[key] || key;
+
+describe('HomeTasksCard', () => {
+  const conn = { sendMessagePromise: vi.fn().mockResolvedValue({ issues: [] }) };
+
+  it('lists tasks and puts one aside', async () => {
+    getEntityRegistry.mockResolvedValue(entityRegistry);
+    getDeviceRegistry.mockResolvedValue(deviceRegistry);
+    const onDismiss = vi.fn();
+    render(
+      <HomeTasksCard
+        cardId="home_tasks"
+        entities={home()}
+        conn={conn}
+        dismissed={{}}
+        onDismiss={onDismiss}
+        onPrune={vi.fn()}
+        t={t}
+      />
+    );
+    expect(screen.getByText('Byt batteri i Kontor tak')).toBeInTheDocument();
+    expect(screen.getByText('2026.12.0 → 2026.12.1')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Dölj Byt batteri i Kontor tak tills det ändras' })
+    );
+    expect(onDismiss).toHaveBeenCalledWith('battery:sensor.kontor_tak_batteri');
+  });
+
+  it('forgets put-aside tasks that are done, once everything is read', async () => {
+    getEntityRegistry.mockResolvedValue(entityRegistry);
+    getDeviceRegistry.mockResolvedValue(deviceRegistry);
+    const onPrune = vi.fn();
+    render(
+      <HomeTasksCard
+        cardId="home_tasks"
+        entities={home()}
+        conn={conn}
+        dismissed={{ 'battery:sensor.gone': 1, 'battery:sensor.kontor_tak_batteri': 1 }}
+        onPrune={onPrune}
+        t={t}
+      />
+    );
+    await waitFor(() => expect(onPrune).toHaveBeenCalledWith(['battery:sensor.gone']));
+    expect(screen.queryByText('Byt batteri i Kontor tak')).not.toBeInTheDocument();
+  });
+
+  it('is not shown when there is nothing to do', () => {
+    const { container } = render(
+      <HomeTasksCard cardId="home_tasks" entities={{}} conn={null} dismissed={{}} t={t} />
+    );
+    expect(container).toBeEmptyDOMElement();
+  });
+});

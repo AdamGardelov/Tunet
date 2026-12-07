@@ -303,11 +303,12 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
         }
 
         // The camera card (header + one row of tiles), action rows and the
-        // favourite lamps size themselves to their content.
+        // favourite lamps and the home tasks size themselves to their content.
         const autoHeight =
           id.startsWith('camera_presets_') ||
           id.startsWith('action_button_') ||
-          id.startsWith('favorite_lights');
+          id.startsWith('favorite_lights') ||
+          id.startsWith('home_tasks');
 
         return (
           <div
