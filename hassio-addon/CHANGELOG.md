@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.107
+
+- "Att ordna" no longer reminds you to charge the car; car warnings such as tyre pressure stay.
+
 ## 1.23.0-adam.106
 
 - "Att ordna": vacuum parts count hours of cleaning, not clock time, and only show in their last hours (filter, brushes, sensors).
