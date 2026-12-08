@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.116
+
+- On the lights map, narrow rooms get their name centred at the top instead of none.
+
 ## 1.23.0-adam.115
 
 - On the lights map, every room name sits in the room's top-left corner, with the lamps below it.
