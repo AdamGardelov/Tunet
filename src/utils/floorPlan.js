@@ -7,7 +7,8 @@
  *     plan: {
  *       width, height,                 // plan units, e.g. 1000 × 727
  *       rooms: [{ id, name, points: [[x, y], …], label: [x, y],
- *                 lights?: 'light.hue_room', open?: 'group' }],
+ *                 lights?: 'light.hue_room', open?: 'group',
+ *                 outdoor?: true }],          // a balcony: dashed, see-through
  *       outlines?: [{ open: 'group', points }],  // walls around open-plan rooms
  *     },
  *     positions: { 'light.x': [x, y] },  // lamps moved by hand
@@ -114,6 +115,27 @@ export function layoutRoom(
   const { x0, y0, x1, y1 } = polygonBounds(planRoom.points);
   const label = isPoint(planRoom.label) ? planRoom.label : [(x0 + x1) / 2, (y0 + y1) / 2];
   if (count === 0) return { spots: [], label };
+  // A room too small for rows at full spacing gets its lamps packed as
+  // tightly as needed, evenly over the room, without its name.
+  const width = x1 - x0;
+  const height = y1 - y0;
+  if (Math.floor(width / spacing) * Math.floor(height / spacing) < count) {
+    let best = { perRow: count, rows: 1, step: 0 };
+    for (let perRow = 1; perRow <= count; perRow += 1) {
+      const rows = Math.ceil(count / perRow);
+      const step = Math.min(width / perRow, height / rows, spacing);
+      if (step > best.step) best = { perRow, rows, step };
+    }
+    const spots = [];
+    for (let i = 0; i < count; i += 1) {
+      const row = Math.floor(i / best.perRow);
+      const inRow = Math.min(best.perRow, count - row * best.perRow);
+      const cx = (x0 + x1) / 2 + ((i % best.perRow) - (inRow - 1) / 2) * best.step;
+      const cy = (y0 + y1) / 2 + (row - (best.rows - 1) / 2) * best.step;
+      spots.push([Math.round(cx), Math.round(cy)]);
+    }
+    return { spots, label: null };
+  }
   const half = spacing / 2;
   const perRow = Math.max(1, Math.min(count, Math.floor((x1 - x0) / spacing)));
   const rows = Math.ceil(count / perRow);

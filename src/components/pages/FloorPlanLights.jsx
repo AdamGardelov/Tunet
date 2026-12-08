@@ -223,7 +223,7 @@ export default function FloorPlanLights({
                 }}
                 style={{ cursor: !moving && lightRoom ? 'pointer' : undefined }}
               >
-                <path d={d} fill="var(--card-bg)" />
+                <path d={d} fill="var(--card-bg)" fillOpacity={planRoom.outdoor ? 0.45 : 1} />
                 {lit && (
                   <path
                     d={d}
@@ -237,7 +237,16 @@ export default function FloorPlanLights({
                   fill="none"
                   stroke={isSelected ? 'var(--text-primary)' : 'var(--glass-border)'}
                   strokeWidth={isSelected ? 2 : planRoom.open ? 1 : 1.5}
-                  strokeDasharray={planRoom.open && !isSelected ? '3 5' : undefined}
+                  strokeLinecap="round"
+                  strokeDasharray={
+                    isSelected
+                      ? undefined
+                      : planRoom.outdoor
+                        ? '6 6'
+                        : planRoom.open
+                          ? '3 5'
+                          : undefined
+                  }
                   vectorEffect="non-scaling-stroke"
                 />
               </g>

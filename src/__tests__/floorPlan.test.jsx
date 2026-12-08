@@ -5,6 +5,7 @@ import { getAreas, getEntityRegistry } from '../services/haClient';
 import {
   FLOOR_PLAN_SETTINGS_KEY,
   defaultLampSpots,
+  layoutRoom,
   getFloorPlan,
   placeLamps,
   pointInPolygon,
@@ -107,6 +108,20 @@ describe('floor plan helpers', () => {
     expect(new Set(spots.map((spot) => spot.join(','))).size).toBe(3);
   });
 
+  it('packs lamps in a room too small for full spacing, without its name', () => {
+    const small = { points: square(0, 0, 200), label: [100, 50] };
+    const { spots, label } = layoutRoom(small, 4, { spacing: 110 });
+    expect(label).toBeNull();
+    expect(spots).toHaveLength(4);
+    for (let i = 0; i < spots.length; i += 1) {
+      expect(pointInPolygon(spots[i], small.points)).toBe(true);
+      for (let j = i + 1; j < spots.length; j += 1) {
+        const distance = Math.hypot(spots[i][0] - spots[j][0], spots[i][1] - spots[j][1]);
+        expect(distance).toBeGreaterThanOrEqual(99);
+      }
+    }
+  });
+
   it('places the lamps of mapped rooms and keeps the rest aside', () => {
     const { placed, unplaced } = placeLamps({ plan, positions: {}, removed: [] }, rooms());
     expect(placed.map((lamp) => lamp.entity.entity_id).sort()).toEqual(['light.bed', 'light.tak']);
@@ -157,6 +172,20 @@ describe('LightsPage map view', () => {
     const row = screen.getByTestId('light-lamp');
     fireEvent.click(within(row).getByRole('switch', { name: 'Tak: Tänd' }));
     expect(callService).toHaveBeenCalledWith('light', 'toggle', { entity_id: 'light.tak' });
+  });
+
+  it('draws an outdoor room dashed', () => {
+    localStorage.setItem('tunet_lights_view', 'map');
+    plan.rooms.push({ id: 'balkong', name: 'Balkong', points: square(0, 500, 100), outdoor: true });
+    try {
+      renderPage();
+      const dashed = [...screen.getByTestId('floor-plan').querySelectorAll('path')].map((path) =>
+        path.getAttribute('stroke-dasharray')
+      );
+      expect(dashed).toContain('6 6');
+    } finally {
+      plan.rooms.pop();
+    }
   });
 
   it('moves a lamp to where the map is tapped', () => {
