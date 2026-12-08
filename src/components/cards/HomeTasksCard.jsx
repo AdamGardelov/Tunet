@@ -10,7 +10,7 @@ import {
   X,
 } from '../../icons';
 import { getDeviceRegistry, getEntityRegistry } from '../../services/haClient';
-import { buildHomeTasks, visibleHomeTasks } from '../../utils/homeTasks';
+import { buildHomeTasks, snoozeTime, snoozedUntil, visibleHomeTasks } from '../../utils/homeTasks';
 
 const ICONS = {
   battery: BatteryLow,
@@ -82,18 +82,34 @@ function HomeTasksCard({
 }) {
   const sources = useHomeTaskSources(conn);
   const tasks = useMemo(() => buildHomeTasks(entities, sources), [entities, sources]);
-  const visible = visibleHomeTasks(tasks, dismissed);
+  // Snoozed tasks come back on their own, so the card looks at the clock.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const visible = visibleHomeTasks(tasks, dismissed, now);
+  const [choosing, setChoosing] = useState(null);
+  const putAside = (key, until) => {
+    setChoosing(null);
+    onDismiss?.(key, until);
+  };
   const sourcesRead = Boolean(sources.entityRegistry && sources.deviceRegistry);
   const hasEntities = Object.keys(entities || {}).length > 0;
 
   // A put-aside task that is gone (battery changed, update installed) is
-  // forgotten, so it shows again the next time.
+  // forgotten, so it shows again the next time; so is a snooze that is over.
   useEffect(() => {
     if (!sourcesRead || !hasEntities || !dismissed) return;
     const current = new Set(tasks.map((task) => task.key));
-    const stale = Object.keys(dismissed).filter((key) => !current.has(key));
+    const stale = Object.entries(dismissed)
+      .filter(([key, entry]) => {
+        const until = snoozedUntil(entry);
+        return !current.has(key) || (until !== null && until <= now);
+      })
+      .map(([key]) => key);
     if (stale.length > 0) onPrune?.(stale);
-  }, [tasks, dismissed, sourcesRead, hasEntities, onPrune]);
+  }, [tasks, dismissed, sourcesRead, hasEntities, onPrune, now]);
 
   if (visible.length === 0 && !editMode) return null;
 
@@ -128,11 +144,12 @@ function HomeTasksCard({
             const Icon = ICONS[task.kind] || Wrench;
             const title = text(task.title);
             const detail = text(task.detail);
+            const isChoosing = choosing === task.key;
             return (
               <li
                 key={task.key}
                 data-testid="home-task"
-                className="flex min-h-[3rem] items-center gap-3 py-2"
+                className="flex min-h-[3rem] flex-wrap items-center gap-x-3 gap-y-2 py-2"
               >
                 <span
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border"
@@ -161,13 +178,42 @@ function HomeTasksCard({
                 {!editMode && (
                   <button
                     type="button"
-                    onClick={() => onDismiss?.(task.key)}
-                    aria-label={fill(t('homeTasks.dismiss'), { title })}
-                    title={t('homeTasks.dismissHint')}
+                    onClick={() => setChoosing(isChoosing ? null : task.key)}
+                    aria-label={
+                      isChoosing ? t('common.cancel') : fill(t('homeTasks.dismiss'), { title })
+                    }
+                    aria-expanded={isChoosing}
+                    title={isChoosing ? t('common.cancel') : t('homeTasks.dismissHint')}
                     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--card-border)] text-[var(--text-muted)] transition-colors active:scale-95"
+                    style={isChoosing ? { backgroundColor: 'var(--glass-bg-hover)' } : undefined}
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
+                )}
+                {isChoosing && !editMode && (
+                  <div
+                    role="group"
+                    aria-label={t('homeTasks.snoozeAsk')}
+                    className="flex w-full flex-wrap items-center gap-1.5 pl-11"
+                  >
+                    <span className="mr-0.5 text-xs text-[var(--text-muted)]">
+                      {t('homeTasks.snoozeAsk')}
+                    </span>
+                    {[
+                      ['homeTasks.snoozeTomorrow', snoozeTime('tomorrow', new Date(now))],
+                      ['homeTasks.snoozeWeek', snoozeTime('week', new Date(now))],
+                      ['homeTasks.snoozeDone', null],
+                    ].map(([label, until]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => putAside(task.key, until)}
+                        className="min-h-8 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 text-xs font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)] active:scale-95"
+                      >
+                        {t(label)}
+                      </button>
+                    ))}
+                  </div>
                 )}
               </li>
             );

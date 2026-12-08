@@ -5,6 +5,7 @@ import { getDeviceRegistry, getEntityRegistry } from '../services/haClient';
 import {
   batteryDeviceName,
   buildHomeTasks,
+  snoozeTime,
   splitPartName,
   visibleHomeTasks,
 } from '../utils/homeTasks';
@@ -210,13 +211,31 @@ describe('buildHomeTasks', () => {
     const visible = visibleHomeTasks(tasks, { 'battery:sensor.kontor_tak_batteri': 1 });
     expect(visible.map((task) => task.key)).not.toContain('battery:sensor.kontor_tak_batteri');
   });
+
+  it('brings snoozed tasks back when their time is up', () => {
+    const tasks = buildHomeTasks(home());
+    const key = 'battery:sensor.kontor_tak_batteri';
+    const snoozed = { [key]: { at: 1000, until: 5000 } };
+    expect(visibleHomeTasks(tasks, snoozed, 4000).map((task) => task.key)).not.toContain(key);
+    expect(visibleHomeTasks(tasks, snoozed, 5000).map((task) => task.key)).toContain(key);
+  });
+
+  it('snoozes until seven in the morning', () => {
+    const evening = new Date(2026, 11, 31, 22, 15);
+    expect(new Date(snoozeTime('tomorrow', evening))).toEqual(new Date(2027, 0, 1, 7));
+    expect(new Date(snoozeTime('week', evening))).toEqual(new Date(2027, 0, 7, 7));
+  });
 });
 
 const sv = {
   'homeTasks.title': 'Att ordna',
   'homeTasks.battery': 'Byt batteri i {name}',
   'homeTasks.percent': '{pct} %',
-  'homeTasks.dismiss': 'Dölj {title} tills det ändras',
+  'homeTasks.dismiss': 'Dölj {title}',
+  'homeTasks.snoozeAsk': 'Visa igen',
+  'homeTasks.snoozeTomorrow': 'I morgon',
+  'homeTasks.snoozeWeek': 'Om en vecka',
+  'homeTasks.snoozeDone': 'När det är löst',
   'homeTasks.update': 'Uppdatera {name}',
   'homeTasks.versions': '{from} → {to}',
 };
@@ -242,10 +261,15 @@ describe('HomeTasksCard', () => {
     );
     expect(screen.getByText('Byt batteri i Kontor tak')).toBeInTheDocument();
     expect(screen.getByText('2026.12.0 → 2026.12.1')).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Dölj Byt batteri i Kontor tak tills det ändras' })
-    );
-    expect(onDismiss).toHaveBeenCalledWith('battery:sensor.kontor_tak_batteri');
+    fireEvent.click(screen.getByRole('button', { name: 'Dölj Byt batteri i Kontor tak' }));
+    fireEvent.click(screen.getByRole('button', { name: 'När det är löst' }));
+    expect(onDismiss).toHaveBeenCalledWith('battery:sensor.kontor_tak_batteri', null);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Dölj Byt batteri i Kontor tak' }));
+    fireEvent.click(screen.getByRole('button', { name: 'I morgon' }));
+    const until = onDismiss.mock.calls[1][1];
+    expect(new Date(until).getHours()).toBe(7);
+    expect(until).toBeGreaterThan(Date.now());
   });
 
   it('forgets put-aside tasks that are done, once everything is read', async () => {
