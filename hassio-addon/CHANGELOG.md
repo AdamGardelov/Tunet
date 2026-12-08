@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.117
+
+- A home task can be snoozed until tomorrow or for a week, or hidden until it is done.
+
 ## 1.23.0-adam.116
 
 - On the lights map, narrow rooms get their name centred at the top instead of none.
