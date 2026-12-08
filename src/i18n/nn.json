@@ -1673,5 +1673,16 @@
   "homeTasks.namesMore": "{names} +{more}",
   "homeTasks.dismiss": "Skjul {title} til det endrar seg",
   "homeTasks.dismissHint": "Skjul til det endrar seg",
-  "homeTasks.empty": "Ingenting å ordne akkurat no"
+  "homeTasks.empty": "Ingenting å ordne akkurat no",
+  "lights.viewList": "Liste",
+  "lights.viewMap": "Kart",
+  "lights.mapHint": "Trykk på ei lampe eller eit rom",
+  "lights.moveLamps": "Flytt lamper",
+  "lights.moveDone": "Ferdig",
+  "lights.moveHint": "Vel ei lampe og trykk der ho står",
+  "lights.moveSelected": "Trykk der {name} står",
+  "lights.notOnMap": "Ikkje på kartet",
+  "lights.removeFromMap": "Fjern frå kartet",
+  "lights.mapLamp": "{name}, {state}",
+  "lights.mapLabel": "Kart over lampene"
 }

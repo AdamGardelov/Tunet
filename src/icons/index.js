@@ -35,6 +35,7 @@ export {
   Snowflake,
   Battery,
   BatteryLow,
+  Move,
   AlertCircle,
   TrendingDown,
   BarChart3,

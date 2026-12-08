@@ -19,6 +19,17 @@ import { getAreas, getEntityRegistry } from '../../services/haClient';
 import { LIGHT_INK, litBackground } from '../ui/lightSurface';
 import { useOptionalPages } from '../../contexts';
 import { getFavoriteLightIds, toggleFavoriteLight } from '../../utils/favoriteLights';
+import { FLOOR_PLAN_SETTINGS_KEY, getFloorPlan } from '../../utils/floorPlan';
+import FloorPlanLights from './FloorPlanLights';
+
+const VIEW_STORAGE_KEY = 'tunet_lights_view';
+const readView = () => {
+  try {
+    return globalThis.localStorage?.getItem(VIEW_STORAGE_KEY) === 'map' ? 'map' : 'list';
+  } catch {
+    return 'list';
+  }
+};
 
 const INK = LIGHT_INK;
 const ROOM_TONES = WARMTH_PRESETS.filter(({ key }) =>
@@ -399,6 +410,39 @@ function RoomTones({ room, onTone, t }) {
   );
 }
 
+// ── List / map switch ────────────────────────────────────────────────────
+
+function ViewSwitch({ view, onChange, t }) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={t('lights.pageTitle')}
+      className="inline-flex rounded-full border p-0.5"
+      style={{ borderColor: 'var(--glass-border)', backgroundColor: 'var(--card-bg)' }}
+    >
+      {[
+        ['list', t('lights.viewList')],
+        ['map', t('lights.viewMap')],
+      ].map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          role="radio"
+          aria-checked={view === key}
+          onClick={() => onChange(key)}
+          className="min-h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors"
+          style={{
+            backgroundColor: view === key ? 'var(--text-primary)' : 'transparent',
+            color: view === key ? 'var(--bg-primary)' : 'var(--text-secondary)',
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // ── Page ─────────────────────────────────────────────────────────────────
 
 /** @param {{ entities: any, callService: any, conn: any, t: any, [key: string]: any }} props */
@@ -411,6 +455,18 @@ function LightsPage({ entities, callService, conn, t }) {
   // context (tests, previews) there is nowhere to put them, so no stars.
   const pages = useOptionalPages();
   const favoriteIds = pages ? getFavoriteLightIds(pages.cardSettings) : [];
+  const cardSettings = pages?.cardSettings;
+  const floorPlan = useMemo(() => getFloorPlan(cardSettings), [cardSettings]);
+  const [view, setView] = useState(readView);
+  const showMap = Boolean(floorPlan) && view === 'map';
+  const changeView = useCallback((next) => {
+    setView(next);
+    try {
+      globalThis.localStorage?.setItem(VIEW_STORAGE_KEY, next);
+    } catch {
+      // Private mode: the choice lasts until reload.
+    }
+  }, []);
 
   useEffect(() => {
     if (!conn) return;
@@ -529,6 +585,61 @@ function LightsPage({ entities, callService, conn, t }) {
     );
   }, [rooms, summaries, callService, runAction]);
 
+  const moveLamp = useCallback(
+    (entityId, point) => {
+      if (!pages || !floorPlan) return;
+      pages.saveCardSetting(FLOOR_PLAN_SETTINGS_KEY, 'positions', {
+        ...floorPlan.positions,
+        [entityId]: point,
+      });
+      if (floorPlan.removed.includes(entityId)) {
+        pages.saveCardSetting(
+          FLOOR_PLAN_SETTINGS_KEY,
+          'removed',
+          floorPlan.removed.filter((id) => id !== entityId)
+        );
+      }
+    },
+    [pages, floorPlan]
+  );
+
+  const removeLamp = useCallback(
+    (entityId) => {
+      if (!pages || !floorPlan) return;
+      const { [entityId]: _gone, ...positions } = floorPlan.positions;
+      pages.saveCardSetting(FLOOR_PLAN_SETTINGS_KEY, 'positions', positions);
+      pages.saveCardSetting(FLOOR_PLAN_SETTINGS_KEY, 'removed', [
+        ...floorPlan.removed.filter((id) => id !== entityId),
+        entityId,
+      ]);
+    },
+    [pages, floorPlan]
+  );
+
+  const renderLampRow = ({ entity, name }) => (
+    <LampRow
+      key={entity.entity_id}
+      entity={entity}
+      name={name}
+      onToggle={() => toggleLamp(entity.entity_id)}
+      onBrightness={(pct) => setLampBrightness(entity.entity_id, pct)}
+      toggleStatus={getStatus(entity.entity_id)}
+      isFavorite={favoriteIds.includes(entity.entity_id)}
+      onToggleFavorite={pages ? () => toggleFavoriteLight(pages, entity.entity_id) : null}
+      t={t}
+    />
+  );
+
+  const turnOffAllButton = (
+    <ConfirmButton
+      label={t('lights.turnOffAll')}
+      confirmLabel={t('lights.confirmAllOff') || 'Turn off all lights?'}
+      onConfirm={turnOffAll}
+      status={getStatus('all-off')}
+      t={t}
+    />
+  );
+
   const renderRoomCard = (room, { canOpen }) => {
     const summary = summaries.get(room.id);
     return (
@@ -573,21 +684,7 @@ function LightsPage({ entities, callService, conn, t }) {
           <h3 className="mb-2.5 px-1 text-xs font-semibold tracking-wider text-[var(--text-muted)] uppercase">
             {t('lights.lamps')}
           </h3>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {lamps.map(({ entity, name }) => (
-              <LampRow
-                key={entity.entity_id}
-                entity={entity}
-                name={name}
-                onToggle={() => toggleLamp(entity.entity_id)}
-                onBrightness={(pct) => setLampBrightness(entity.entity_id, pct)}
-                toggleStatus={getStatus(entity.entity_id)}
-                isFavorite={favoriteIds.includes(entity.entity_id)}
-                onToggleFavorite={pages ? () => toggleFavoriteLight(pages, entity.entity_id) : null}
-                t={t}
-              />
-            ))}
-          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{lamps.map(renderLampRow)}</div>
         </section>
       </div>
     );
@@ -608,7 +705,8 @@ function LightsPage({ entities, callService, conn, t }) {
                 })}
           </p>
         </div>
-        {litCount > 0 && (
+        {floorPlan && <ViewSwitch view={view} onChange={changeView} t={t} />}
+        {litCount > 0 && !floorPlan && (
           <ConfirmButton
             label={t('lights.turnOffAll')}
             confirmLabel={t('lights.confirmAllOff') || 'Turn off all lights?'}
@@ -619,7 +717,23 @@ function LightsPage({ entities, callService, conn, t }) {
         )}
       </div>
 
-      {rooms.length > 0 ? (
+      {floorPlan && !showMap && litCount > 0 && (
+        <div className="-mt-2 mb-4 flex justify-end px-1">{turnOffAllButton}</div>
+      )}
+
+      {showMap ? (
+        <FloorPlanLights
+          floorPlan={floorPlan}
+          rooms={rooms}
+          summaries={summaries}
+          renderLamp={renderLampRow}
+          renderRoom={(room) => renderRoomCard(room, { canOpen: true })}
+          onMoveLamp={moveLamp}
+          onRemoveLamp={removeLamp}
+          toolbar={litCount > 0 ? turnOffAllButton : null}
+          t={t}
+        />
+      ) : rooms.length > 0 ? (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {rooms.map((room) => renderRoomCard(room, { canOpen: true }))}
         </div>
