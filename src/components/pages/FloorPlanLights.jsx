@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Lightbulb, Move, X } from '../../icons';
-import { getIconComponent } from '../../icons';
+import { Move, X } from '../../icons';
 import { getLightColor } from '../../utils/lightColor';
 import { isLightUnavailable } from '../../utils/lightRooms';
 import {
@@ -13,6 +12,7 @@ import {
   unturnPoint,
 } from '../../utils/floorPlan';
 import { LIGHT_INK } from '../ui/lightSurface';
+import { lampIcon } from '../../utils/lampIcon';
 
 const INK = LIGHT_INK;
 
@@ -33,8 +33,7 @@ function LampPin({ lamp, plan, selected, moving, onSelect, t }) {
   const isUnavailable = isLightUnavailable(entity);
   const color = getLightColor(entity);
   const isLit = isOn && Boolean(color);
-  const iconName = entity.attributes?.icon;
-  const Icon = iconName ? getIconComponent(iconName) || Lightbulb : Lightbulb;
+  const Icon = lampIcon(entity, name);
   const state = isUnavailable ? t('lights.noResponse') : isOn ? t('lights.on') : t('lights.off');
 
   return (

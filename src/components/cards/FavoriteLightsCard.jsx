@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Lightbulb, Star } from '../../icons';
-import { getIconComponent } from '../../icons';
+import { Star } from '../../icons';
 import ActionFeedbackIndicator from '../ui/ActionFeedbackIndicator';
 import useActionFeedback from '../../hooks/useActionFeedback';
 import { LIGHT_INK, litBackground } from '../ui/lightSurface';
@@ -13,6 +12,7 @@ import {
 } from '../../utils/lightSteps';
 import { getLightColor } from '../../utils/lightColor';
 import { isLightDimmable, isLightUnavailable, stripRoomPrefix } from '../../utils/lightRooms';
+import { lampIcon } from '../../utils/lampIcon';
 
 /** The Hue room of each lamp, shown next to its state ("Hall · 20 %"). */
 const hueRoomNames = (entities, ids) => {
@@ -129,8 +129,7 @@ function FavoriteLightTile({
   const isDimmable = isLightDimmable(entity);
   const color = getLightColor(entity);
   const { name, room } = splitName(entity, entityId, hueRoom);
-  const iconName = entity?.attributes?.icon;
-  const Icon = iconName ? getIconComponent(iconName) || Lightbulb : Lightbulb;
+  const Icon = lampIcon(entity, name);
   const brightnessPct = isOn ? brightnessToStepPct(entity.attributes?.brightness) : 0;
 
   // What was last sent, shown until the lamp reports back.
