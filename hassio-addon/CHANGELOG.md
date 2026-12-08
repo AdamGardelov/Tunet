@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0-adam.112
+
+- Lamps get icons that show what kind of lamp they are (ceiling, desk, window, bed, star…), on the map, in the lists and on the favourites card.
+- A floor plan can be turned the other way on the phone.
+
 ## 1.23.0-adam.111
 
 - The lights map can show a balcony (drawn dashed), and lamps in small rooms no longer end up on top of each other.
