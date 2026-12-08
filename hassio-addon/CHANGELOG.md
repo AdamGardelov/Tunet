@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.119
+
+- Favourite lamps are kept per Home Assistant user, so people sharing a profile have their own stars.
+
 ## 1.23.0-adam.118
 
 - Clearer labels when hiding a home task: until tomorrow, a week, or until it is fixed.
