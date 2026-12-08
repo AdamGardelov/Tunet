@@ -123,6 +123,13 @@ describe('floor plan helpers', () => {
     expect(new Set(spots.map((spot) => spot.join(','))).size).toBe(3);
   });
 
+  it('puts the room name in the top-left corner, lamps below it', () => {
+    const room = { points: square(100, 200, 400) };
+    const { spots, label } = layoutRoom(room, 2, { spacing: 110, labelGap: 60, labelPad: 20 });
+    expect(label).toEqual([120, 220]);
+    spots.forEach(([, y]) => expect(y).toBeGreaterThan(260));
+  });
+
   it('packs lamps in a room too small for full spacing, without its name', () => {
     const small = { points: square(0, 0, 200), label: [100, 50] };
     const { spots, label } = layoutRoom(small, 4, { spacing: 110 });

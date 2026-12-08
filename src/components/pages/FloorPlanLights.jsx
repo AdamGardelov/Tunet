@@ -27,6 +27,8 @@ const pct = (value, total) => `${(value / total) * 100}%`;
 /** Narrower than this (a phone held upright), the plan is turned a quarter. */
 const TURN_BELOW_PX = 560;
 const PIN_PX = 34;
+/** Room names sit this far in from the room's top-left corner. */
+const LABEL_PAD_PX = 8;
 
 function LampPin({ lamp, plan, selected, moving, dragging, onSelect, onDragStart, t }) {
   const { entity, name } = lamp;
@@ -121,7 +123,14 @@ export default function FloorPlanLights({
       placeLamps(
         viewFloorPlan,
         rooms,
-        unitsPerPx ? { spacing: (PIN_PX + 8) * unitsPerPx, labelGap: 26 * unitsPerPx } : {}
+        unitsPerPx
+          ? {
+              spacing: (PIN_PX + 8) * unitsPerPx,
+              labelGap: (LABEL_PAD_PX + 14) * unitsPerPx,
+              labelPad: LABEL_PAD_PX * unitsPerPx,
+              minStep: (PIN_PX + 2) * unitsPerPx,
+            }
+          : {}
       ),
     [viewFloorPlan, rooms, unitsPerPx]
   );
@@ -338,15 +347,19 @@ export default function FloorPlanLights({
           let label = labels[planRoom.id];
           if (!Array.isArray(label)) return null;
           const { x0, y0, x1, y1 } = polygonBounds(planRoom.points);
-          // A tall, narrow room with no lamps in it (a balcony along the
-          // house) has its name standing, along the room.
+          // Names sit in the room's corner. A tall, narrow room with no lamps
+          // in it (a balcony along the house) that has no room for its name
+          // across has it standing, along the room; other names that do not
+          // fit are left out.
+          const textPx = planRoom.name.length * 7.5 + LABEL_PAD_PX * 2;
+          const fits = (length) => !unitsPerPx || length / unitsPerPx >= textPx;
           const vertical =
             y1 - y0 > (x1 - x0) * 1.6 &&
+            (!unitsPerPx || !fits(x1 - x0)) &&
+            fits(y1 - y0) &&
             !placed.some((lamp) => pointInPolygon([lamp.x, lamp.y], planRoom.points));
           if (vertical) label = [(x0 + x1) / 2, (y0 + y1) / 2];
-          // Leave out names that would not fit across (or along) the room.
-          const room = vertical ? y1 - y0 : x1 - x0;
-          if (unitsPerPx && room / unitsPerPx < planRoom.name.length * 7.5 + 8) return null;
+          else if (!fits(x1 - x0)) return null;
           return (
             <span
               key={planRoom.id}
@@ -355,7 +368,8 @@ export default function FloorPlanLights({
               style={{
                 left: pct(label[0], plan.width),
                 top: pct(label[1], plan.height),
-                transform: `translate(-50%, -50%)${vertical ? ' rotate(-90deg)' : ''}`,
+                transform: vertical ? 'translate(-50%, -50%) rotate(-90deg)' : undefined,
+                lineHeight: '14px',
               }}
             >
               {planRoom.name}

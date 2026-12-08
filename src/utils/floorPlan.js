@@ -103,72 +103,50 @@ export function lightRoomFor(planRoom, lightRooms) {
 }
 
 /**
- * Spots for `count` lamps under a room's name, in rows that fit the room, and
- * where the name goes: moved up when the lamps need the room, or left out
- * (null) when the room is too small for both.
- * @param {{ points: number[][], label?: number[] }} planRoom
+ * Where a room's name and its lamps go. The name sits in the room's top-left
+ * corner (as drawn) and the lamps share the rest of the room, spread evenly.
+ * A room too small for that gets its lamps over the whole room and no name.
+ * Returns the name's top-left corner.
+ * @param {{ points: number[][] }} planRoom
+ * @param {number} count
+ * @param {{ spacing?: number, labelGap?: number, labelPad?: number, minStep?: number }} [options]
  */
 export function layoutRoom(
   planRoom,
   count,
-  { spacing = DEFAULT_LAMP_SPACING, labelGap = DEFAULT_LABEL_GAP } = {}
+  {
+    spacing = DEFAULT_LAMP_SPACING,
+    labelGap = DEFAULT_LABEL_GAP,
+    labelPad = DEFAULT_LABEL_GAP / 3,
+    minStep = spacing * 0.8,
+  } = {}
 ) {
   const { x0, y0, x1, y1 } = polygonBounds(planRoom.points);
-  const label = isPoint(planRoom.label) ? planRoom.label : [(x0 + x1) / 2, (y0 + y1) / 2];
+  const label = [Math.round(x0 + labelPad), Math.round(y0 + labelPad)];
   if (count === 0) return { spots: [], label };
-  // A room too small for rows at full spacing gets its lamps packed as
-  // tightly as needed, evenly over the room, without its name.
-  const width = x1 - x0;
-  const height = y1 - y0;
-  if (Math.floor(width / spacing) * Math.floor(height / spacing) < count) {
+  const grid = (top) => {
+    const width = x1 - x0;
+    const height = y1 - top;
     let best = { perRow: count, rows: 1, step: 0 };
     for (let perRow = 1; perRow <= count; perRow += 1) {
       const rows = Math.ceil(count / perRow);
       const step = Math.min(width / perRow, height / rows, spacing);
-      if (step > best.step) best = { perRow, rows, step };
+      // At equal room per lamp, the widest rows win.
+      if (step >= best.step - 0.5) best = { perRow, rows, step };
     }
     const spots = [];
     for (let i = 0; i < count; i += 1) {
       const row = Math.floor(i / best.perRow);
       const inRow = Math.min(best.perRow, count - row * best.perRow);
       const cx = (x0 + x1) / 2 + ((i % best.perRow) - (inRow - 1) / 2) * best.step;
-      const cy = (y0 + y1) / 2 + (row - (best.rows - 1) / 2) * best.step;
+      const cy = (top + y1) / 2 + (row - (best.rows - 1) / 2) * best.step;
       spots.push([Math.round(cx), Math.round(cy)]);
     }
-    return { spots, label: null };
-  }
-  const half = spacing / 2;
-  const perRow = Math.max(1, Math.min(count, Math.floor((x1 - x0) / spacing)));
-  const rows = Math.ceil(count / perRow);
-  const below = labelGap + (rows - 1) * spacing + half;
-  let labelY = label[1];
-  let top;
-  if (labelY + below <= y1) {
-    top = labelY + labelGap;
-  } else if (y1 - below >= y0 + half * 0.6) {
-    labelY = y1 - below;
-    top = labelY + labelGap;
-  } else {
-    labelY = null;
-    top = Math.max(y0 + half, (y0 + y1) / 2 - ((rows - 1) * spacing) / 2);
-  }
-  const spots = [];
-  for (let row = 0; row < rows; row += 1) {
-    const inRow = Math.min(perRow, count - row * perRow);
-    const rowWidth = (inRow - 1) * spacing;
-    // Centred under the name, but the whole row kept inside the room.
-    const start = Math.min(
-      Math.max(label[0] - rowWidth / 2, x0 + half),
-      Math.max(x0 + half, x1 - half - rowWidth)
-    );
-    for (let col = 0; col < inRow; col += 1) {
-      spots.push([
-        Math.round(start + col * spacing),
-        Math.round(Math.min(top + row * spacing, y1 - half)),
-      ]);
-    }
-  }
-  return { spots, label: labelY === null ? null : [label[0], Math.round(labelY)] };
+    return { spots, step: best.step };
+  };
+  const withName = grid(y0 + labelGap);
+  if (withName.step >= minStep) return { spots: withName.spots, label };
+  return { spots: grid(y0).spots, label: null };
 }
 
 /** @param {{ points: number[][], label?: number[] }} planRoom */
