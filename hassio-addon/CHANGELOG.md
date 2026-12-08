@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.110
+
+- The lights tab can show a map of the home next to the list: each lamp is a button in its room, and tapping a lamp or a room shows its controls under the map. "Flytta lampor" puts each lamp where it stands. Shown when a floor plan has been saved.
+
 ## 1.23.0-adam.109
 
 - "Att ordna" skips offline devices that have the Home Assistant label "Ignorera offline" (for example a cabin where the power is switched off); their batteries are still shown.
