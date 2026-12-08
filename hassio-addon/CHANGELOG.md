@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0-adam.114
+
+- On the lights map, drag a lamp to move it.
+- The Lista/Karta switch and the move button use a softer highlight when active.
+
 ## 1.23.0-adam.113
 
 - On the lights map, the name of a tall, narrow room without lamps (like the balcony) runs along the room.
