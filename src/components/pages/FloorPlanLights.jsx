@@ -5,6 +5,7 @@ import { isLightUnavailable } from '../../utils/lightRooms';
 import {
   lightRoomFor,
   placeLamps,
+  pointInPolygon,
   polygonBounds,
   polygonPath,
   turnPlan,
@@ -267,18 +268,27 @@ export default function FloorPlanLights({
         </svg>
 
         {plan.rooms.map((planRoom) => {
-          const label = labels[planRoom.id];
+          let label = labels[planRoom.id];
           if (!Array.isArray(label)) return null;
-          // Leave out names that would not fit across the room.
-          const { x0, x1 } = polygonBounds(planRoom.points);
-          if (unitsPerPx && (x1 - x0) / unitsPerPx < planRoom.name.length * 7.5 + 8) return null;
+          const { x0, y0, x1, y1 } = polygonBounds(planRoom.points);
+          // A tall, narrow room with no lamps in it (a balcony along the
+          // house) has its name standing, along the room.
+          const vertical =
+            y1 - y0 > (x1 - x0) * 1.6 &&
+            !placed.some((lamp) => pointInPolygon([lamp.x, lamp.y], planRoom.points));
+          if (vertical) label = [(x0 + x1) / 2, (y0 + y1) / 2];
+          // Leave out names that would not fit across (or along) the room.
+          const room = vertical ? y1 - y0 : x1 - x0;
+          if (unitsPerPx && room / unitsPerPx < planRoom.name.length * 7.5 + 8) return null;
           return (
             <span
               key={planRoom.id}
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 text-[10px] font-semibold tracking-wider whitespace-nowrap text-[var(--text-muted)] uppercase"
+              data-testid="floor-plan-room-name"
+              className="pointer-events-none absolute text-[10px] font-semibold tracking-wider whitespace-nowrap text-[var(--text-muted)] uppercase"
               style={{
                 left: pct(label[0], plan.width),
                 top: pct(label[1], plan.height),
+                transform: `translate(-50%, -50%)${vertical ? ' rotate(-90deg)' : ''}`,
               }}
             >
               {planRoom.name}

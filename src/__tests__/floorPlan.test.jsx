@@ -191,13 +191,28 @@ describe('LightsPage map view', () => {
 
   it('draws an outdoor room dashed', () => {
     localStorage.setItem('tunet_lights_view', 'map');
-    plan.rooms.push({ id: 'balkong', name: 'Balkong', points: square(0, 500, 100), outdoor: true });
+    plan.rooms.push({
+      id: 'balkong',
+      name: 'Balkong',
+      points: [
+        [0, 0],
+        [60, 0],
+        [60, 400],
+        [0, 400],
+      ],
+      outdoor: true,
+    });
     try {
       renderPage();
       const dashed = [...screen.getByTestId('floor-plan').querySelectorAll('path')].map((path) =>
         path.getAttribute('stroke-dasharray')
       );
       expect(dashed).toContain('6 6');
+      // Tall and empty: its name stands along it.
+      const name = screen
+        .getAllByTestId('floor-plan-room-name')
+        .find((label) => label.textContent === 'Balkong');
+      expect(name?.style.transform).toContain('rotate(-90deg)');
     } finally {
       plan.rooms.pop();
     }
