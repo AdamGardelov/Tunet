@@ -347,19 +347,24 @@ export default function FloorPlanLights({
           let label = labels[planRoom.id];
           if (!Array.isArray(label)) return null;
           const { x0, y0, x1, y1 } = polygonBounds(planRoom.points);
-          // Names sit in the room's corner. A tall, narrow room with no lamps
-          // in it (a balcony along the house) that has no room for its name
-          // across has it standing, along the room; other names that do not
-          // fit are left out.
-          const textPx = planRoom.name.length * 7.5 + LABEL_PAD_PX * 2;
-          const fits = (length) => !unitsPerPx || length / unitsPerPx >= textPx;
+          // Names sit in the room's corner. In a room too narrow for that the
+          // name is centred at the top instead. A tall, narrow room with no
+          // lamps in it (a balcony along the house) that has no room for its
+          // name across has it standing, along the room; other names that do
+          // not fit are left out.
+          const textPx = planRoom.name.length * 7;
+          const fits = (length, pad = LABEL_PAD_PX) =>
+            !unitsPerPx || length / unitsPerPx >= textPx + pad * 2;
+          const width = x1 - x0;
           const vertical =
-            y1 - y0 > (x1 - x0) * 1.6 &&
-            (!unitsPerPx || !fits(x1 - x0)) &&
+            y1 - y0 > width * 1.6 &&
+            (!unitsPerPx || !fits(width, 3)) &&
             fits(y1 - y0) &&
             !placed.some((lamp) => pointInPolygon([lamp.x, lamp.y], planRoom.points));
+          const centred = !vertical && !fits(width) && fits(width, 3);
           if (vertical) label = [(x0 + x1) / 2, (y0 + y1) / 2];
-          else if (!fits(x1 - x0)) return null;
+          else if (centred) label = [(x0 + x1) / 2, label[1]];
+          else if (!fits(width)) return null;
           return (
             <span
               key={planRoom.id}
@@ -368,7 +373,11 @@ export default function FloorPlanLights({
               style={{
                 left: pct(label[0], plan.width),
                 top: pct(label[1], plan.height),
-                transform: vertical ? 'translate(-50%, -50%) rotate(-90deg)' : undefined,
+                transform: vertical
+                  ? 'translate(-50%, -50%) rotate(-90deg)'
+                  : centred
+                    ? 'translateX(-50%)'
+                    : undefined,
                 lineHeight: '14px',
               }}
             >
