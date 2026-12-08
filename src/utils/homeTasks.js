@@ -28,9 +28,17 @@ const NOT_REPLACEABLE =
   /iphone|ipad|phone|telefon|(^|[^a-z])tab([^a-z]|$)|tablet|ev[_ -]?batter|ev-batteri/i;
 const PART_TIME_LEFT = /(tid_kvar|time_left|remaining|_left$|_kvar$)/i;
 const HOUR_FACTOR = { s: 1 / 3600, min: 1 / 60, h: 1, d: 24 };
+/**
+ * Devices with one of these Home Assistant labels may go offline without it
+ * being a problem, such as lamps at a cabin where the power is switched off.
+ * Their batteries are still watched.
+ */
+export const IGNORE_OFFLINE_LABELS = new Set(['ignorera_offline', 'ignore_offline']);
+// Battery level as words, e.g. a smoke detector's "low" / "middle" / "high".
+const BATTERY_WORDS = /batter/i;
+const LOW_BATTERY_WORDS = new Set(['low', 'critical', 'empty', 'låg']);
 
 const nameOf = (entity) => entity?.attributes?.friendly_name || entity?.entity_id || '';
-const isDown = (entity) => !entity || entity.state === 'unavailable' || entity.state === 'unknown';
 const numberOf = (entity) => {
   const value = Number.parseFloat(entity?.state);
   return Number.isFinite(value) ? value : null;
@@ -38,7 +46,8 @@ const numberOf = (entity) => {
 
 /** "Kontor tak Batteri" → "Kontor tak". */
 export const batteryDeviceName = (name) =>
-  name.replace(/[\s:–-]*(battery( level)?|batteri(nivå)?)$/i, '').trim() || name;
+  name.replace(/[\s:–-]*(battery( level| status| state)?|batteri(nivå|status)?)$/i, '').trim() ||
+  name;
 
 /** "Dammit Återstående tid för filtret" → { device: 'Dammit', part: 'filtret' }. */
 export function splitPartName(name) {
@@ -89,8 +98,25 @@ export function buildHomeTasks(entities, options = {}) {
   // Batteries to change.
   all.forEach((entity) => {
     const { entity_id: id, attributes: attrs = {} } = entity;
-    if (attrs.device_class !== 'battery' || NOT_REPLACEABLE.test(`${id} ${nameOf(entity)}`)) return;
+    if (NOT_REPLACEABLE.test(`${id} ${nameOf(entity)}`)) return;
     const device = batteryDeviceName(nameOf(entity));
+    if (
+      id.startsWith('sensor.') &&
+      attrs.device_class === 'enum' &&
+      BATTERY_WORDS.test(`${id} ${nameOf(entity)}`) &&
+      LOW_BATTERY_WORDS.has(String(entity.state).toLowerCase())
+    ) {
+      tasks.push({
+        key: `battery:${id}`,
+        kind: 'battery',
+        urgent: false,
+        title: { key: 'homeTasks.battery', vars: { name: device } },
+        detail: { key: 'homeTasks.batteryLow' },
+        entityId: id,
+      });
+      return;
+    }
+    if (attrs.device_class !== 'battery') return;
     if (id.startsWith('sensor.') && attrs.unit_of_measurement === '%') {
       const pct = numberOf(entity);
       if (pct === null || pct > LOW_BATTERY_PCT) return;
@@ -204,10 +230,15 @@ export function buildHomeTasks(entities, options = {}) {
     const deviceNames = new Map(
       deviceRegistry.map((device) => [device.id, device.name_by_user || device.name || ''])
     );
+    const mayBeOff = new Set(
+      deviceRegistry
+        .filter((device) => (device.labels || []).some((label) => IGNORE_OFFLINE_LABELS.has(label)))
+        .map((device) => device.id)
+    );
     const byDevice = new Map();
     all.forEach((entity) => {
       const deviceId = registryById.get(entity.entity_id)?.device_id;
-      if (!deviceId) return;
+      if (!deviceId || mayBeOff.has(deviceId)) return;
       if (!byDevice.has(deviceId)) byDevice.set(deviceId, []);
       byDevice.get(deviceId).push(entity);
     });

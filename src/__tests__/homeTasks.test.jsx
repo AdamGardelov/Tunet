@@ -110,6 +110,41 @@ describe('buildHomeTasks', () => {
     });
   });
 
+  it('skips devices labelled to ignore offline but still watches their batteries', () => {
+    const entities = {
+      'light.sofflampa': state('light.sofflampa', 'unavailable'),
+      'sensor.stuga_kok_batteri': battery('sensor.stuga_kok_batteri', 'Kök Batteri', 12),
+      'sensor.brandvarnare_batteristatus': state('sensor.brandvarnare_batteristatus', 'low', {
+        friendly_name: 'Brandvarnare Batteristatus',
+        device_class: 'enum',
+        options: ['low', 'middle', 'high'],
+      }),
+    };
+    const tasks = buildHomeTasks(entities, {
+      entityRegistry: [
+        { entity_id: 'light.sofflampa', device_id: 'd-soffa' },
+        { entity_id: 'sensor.stuga_kok_batteri', device_id: 'd-kok' },
+        { entity_id: 'sensor.brandvarnare_batteristatus', device_id: 'd-brand' },
+      ],
+      deviceRegistry: [
+        { id: 'd-soffa', name: 'Sofflampa', labels: ['ignorera_offline'] },
+        { id: 'd-kok', name: 'Kök', labels: ['ignorera_offline'] },
+        { id: 'd-brand', name: 'Brandvarnare', labels: ['ignorera_offline'] },
+      ],
+    });
+    expect(tasks.map((task) => task.key).sort()).toEqual([
+      'battery:sensor.brandvarnare_batteristatus',
+      'battery:sensor.stuga_kok_batteri',
+    ]);
+    const smoke = tasks.find((task) => task.entityId === 'sensor.brandvarnare_batteristatus');
+    expect(smoke?.title.vars).toEqual({ name: 'Brandvarnare' });
+
+    entities['sensor.brandvarnare_batteristatus'].state = 'middle';
+    expect(buildHomeTasks(entities).map((task) => task.key)).toEqual([
+      'battery:sensor.stuga_kok_batteri',
+    ]);
+  });
+
   it('leaves out hidden entities, and devices until the registries are read', () => {
     const entities = {
       ...home(),
