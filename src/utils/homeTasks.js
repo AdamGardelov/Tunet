@@ -279,6 +279,29 @@ export function buildHomeTasks(entities, options = {}) {
   );
 }
 
-/** Drop tasks the user has put aside; a task comes back once it has changed. */
-export const visibleHomeTasks = (tasks, dismissed) =>
-  tasks.filter((task) => !(dismissed && dismissed[task.key]));
+/**
+ * When a put-aside task shows again: a time (ms), or null when it stays away
+ * until it is done. Older saves only hold when it was put aside.
+ */
+export const snoozedUntil = (entry) =>
+  entry && typeof entry === 'object' && Number.isFinite(entry.until) ? entry.until : null;
+
+/** Whether a task with this saved entry is still put aside at `now`. */
+export const isPutAside = (entry, now = Date.now()) => {
+  if (!entry) return false;
+  const until = snoozedUntil(entry);
+  return until === null || until > now;
+};
+
+/** Drop tasks the user has put aside, until they are done or their time is up. */
+export const visibleHomeTasks = (tasks, dismissed, now = Date.now()) =>
+  tasks.filter((task) => !(dismissed && isPutAside(dismissed[task.key], now)));
+
+export const SNOOZE_HOUR = 7;
+
+/** When "tomorrow" or "in a week" is: that morning, at seven. */
+export function snoozeTime(choice, now = new Date()) {
+  const days = choice === 'week' ? 7 : 1;
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, SNOOZE_HOUR);
+  return at.getTime();
+}

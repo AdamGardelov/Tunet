@@ -12,8 +12,12 @@ export function renderHomeTasksCard(cardId, dragProps, getControls, cardStyle, s
       entities={entities}
       conn={conn}
       dismissed={dismissed}
-      onDismiss={(key) =>
-        saveCardSetting(settingsKey, 'dismissed', { ...dismissed, [key]: Date.now() })
+      onDismiss={(key, until = null) =>
+        saveCardSetting(settingsKey, 'dismissed', {
+          ...dismissed,
+          // A time to come back, or just when it was put aside (until done).
+          [key]: until ? { at: Date.now(), until } : Date.now(),
+        })
       }
       onPrune={(keys) => {
         const next = { ...dismissed };
