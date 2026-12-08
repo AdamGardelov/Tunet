@@ -1679,7 +1679,7 @@
   "lights.mapHint": "Tippe auf eine Lampe oder einen Raum",
   "lights.moveLamps": "Lampen verschieben",
   "lights.moveDone": "Fertig",
-  "lights.moveHint": "Wähle eine Lampe und tippe, wo sie steht",
+  "lights.moveHint": "Ziehe die Lampen dorthin, wo sie stehen",
   "lights.moveSelected": "Tippe, wo {name} steht",
   "lights.notOnMap": "Nicht auf der Karte",
   "lights.removeFromMap": "Von der Karte entfernen",
