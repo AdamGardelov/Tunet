@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.113
+
+- On the lights map, the name of a tall, narrow room without lamps (like the balcony) runs along the room.
+
 ## 1.23.0-adam.112
 
 - Lamps get icons that show what kind of lamp they are (ceiling, desk, window, bed, star…), on the map, in the lists and on the favourites card.
