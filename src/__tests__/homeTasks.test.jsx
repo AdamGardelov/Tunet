@@ -232,10 +232,10 @@ const sv = {
   'homeTasks.battery': 'Byt batteri i {name}',
   'homeTasks.percent': '{pct} %',
   'homeTasks.dismiss': 'Dölj {title}',
-  'homeTasks.snoozeAsk': 'Visa igen',
-  'homeTasks.snoozeTomorrow': 'I morgon',
-  'homeTasks.snoozeWeek': 'Om en vecka',
-  'homeTasks.snoozeDone': 'När det är löst',
+  'homeTasks.snoozeAsk': 'Dölj',
+  'homeTasks.snoozeTomorrow': 'Till i morgon',
+  'homeTasks.snoozeWeek': 'En vecka',
+  'homeTasks.snoozeDone': 'Tills det är fixat',
   'homeTasks.update': 'Uppdatera {name}',
   'homeTasks.versions': '{from} → {to}',
 };
@@ -262,11 +262,11 @@ describe('HomeTasksCard', () => {
     expect(screen.getByText('Byt batteri i Kontor tak')).toBeInTheDocument();
     expect(screen.getByText('2026.12.0 → 2026.12.1')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dölj Byt batteri i Kontor tak' }));
-    fireEvent.click(screen.getByRole('button', { name: 'När det är löst' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tills det är fixat' }));
     expect(onDismiss).toHaveBeenCalledWith('battery:sensor.kontor_tak_batteri', null);
 
     fireEvent.click(screen.getByRole('button', { name: 'Dölj Byt batteri i Kontor tak' }));
-    fireEvent.click(screen.getByRole('button', { name: 'I morgon' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Till i morgon' }));
     const until = onDismiss.mock.calls[1][1];
     expect(new Date(until).getHours()).toBe(7);
     expect(until).toBeGreaterThan(Date.now());
