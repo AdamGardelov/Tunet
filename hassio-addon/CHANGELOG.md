@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.111
+
+- The lights map can show a balcony (drawn dashed), and lamps in small rooms no longer end up on top of each other.
+
 ## 1.23.0-adam.110
 
 - The lights tab can show a map of the home next to the list: each lamp is a button in its room, and tapping a lamp or a room shows its controls under the map. "Flytta lampor" puts each lamp where it stands. Shown when a floor plan has been saved.
