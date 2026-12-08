@@ -12,6 +12,8 @@ import {
 } from '../../utils/lightSteps';
 import { getLightColor } from '../../utils/lightColor';
 import { isLightDimmable, isLightUnavailable, stripRoomPrefix } from '../../utils/lightRooms';
+import { useOptionalHaUserId } from '../../contexts/HomeAssistantContext';
+import { favoriteLightIdsFor } from '../../utils/favoriteLights';
 import { lampIcon } from '../../utils/lampIcon';
 
 /** The Hue room of each lamp, shown next to its state ("Hall · 20 %"). */
@@ -249,7 +251,8 @@ function FavoriteLightTile({
  */
 function FavoriteLightsCard({
   cardId,
-  entityIds,
+  settings = null,
+  entityIds: givenIds = null,
   entities,
   callService,
   dragProps,
@@ -259,7 +262,9 @@ function FavoriteLightsCard({
   t,
 }) {
   const { getStatus, runAction } = useActionFeedback();
-  const ids = (entityIds || []).filter((id) => editMode || entities?.[id]);
+  const haUserId = useOptionalHaUserId();
+  const entityIds = givenIds || favoriteLightIdsFor(settings, haUserId);
+  const ids = entityIds.filter((id) => editMode || entities?.[id]);
   const rooms = hueRoomNames(entities, ids);
 
   return (

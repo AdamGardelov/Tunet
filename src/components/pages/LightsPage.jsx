@@ -18,6 +18,7 @@ import { getAreas, getEntityRegistry } from '../../services/haClient';
 import { LIGHT_INK, litBackground } from '../ui/lightSurface';
 import { useOptionalPages } from '../../contexts';
 import { getFavoriteLightIds, toggleFavoriteLight } from '../../utils/favoriteLights';
+import { useOptionalHaUserId } from '../../contexts/HomeAssistantContext';
 import { FLOOR_PLAN_SETTINGS_KEY, getFloorPlan } from '../../utils/floorPlan';
 import FloorPlanLights from './FloorPlanLights';
 import { lampIcon } from '../../utils/lampIcon';
@@ -453,7 +454,8 @@ function LightsPage({ entities, callService, conn, t }) {
   // Starred lamps go to a card on the home page. Outside the app's page
   // context (tests, previews) there is nowhere to put them, so no stars.
   const pages = useOptionalPages();
-  const favoriteIds = pages ? getFavoriteLightIds(pages.cardSettings) : [];
+  const haUserId = useOptionalHaUserId();
+  const favoriteIds = pages ? getFavoriteLightIds(pages.cardSettings, haUserId) : [];
   const cardSettings = pages?.cardSettings;
   const floorPlan = useMemo(() => getFloorPlan(cardSettings), [cardSettings]);
   const [view, setView] = useState(readView);
@@ -624,7 +626,7 @@ function LightsPage({ entities, callService, conn, t }) {
       onBrightness={(pct) => setLampBrightness(entity.entity_id, pct)}
       toggleStatus={getStatus(entity.entity_id)}
       isFavorite={favoriteIds.includes(entity.entity_id)}
-      onToggleFavorite={pages ? () => toggleFavoriteLight(pages, entity.entity_id) : null}
+      onToggleFavorite={pages ? () => toggleFavoriteLight(pages, entity.entity_id, haUserId) : null}
       t={t}
     />
   );

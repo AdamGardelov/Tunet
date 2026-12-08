@@ -14,7 +14,7 @@ export function renderFavoriteLightsCard(
   return (
     <FavoriteLightsCard
       cardId={cardId}
-      entityIds={Array.isArray(settings.entityIds) ? settings.entityIds : []}
+      settings={settings}
       entities={entities}
       callService={callService}
       dragProps={dragProps}

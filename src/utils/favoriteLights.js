@@ -3,30 +3,62 @@ export const FAVORITE_LIGHTS_CARD_ID = 'favorite_lights';
 export const FAVORITE_LIGHTS_PAGE_ID = 'home';
 export const FAVORITE_LIGHTS_SETTINGS_KEY = `${FAVORITE_LIGHTS_PAGE_ID}::${FAVORITE_LIGHTS_CARD_ID}`;
 
-/** @param {Record<string, any>} cardSettings */
-export const getFavoriteLightIds = (cardSettings) => {
-  const ids = cardSettings?.[FAVORITE_LIGHTS_SETTINGS_KEY]?.entityIds;
-  return Array.isArray(ids) ? ids : [];
+const idList = (ids) => (Array.isArray(ids) ? ids : []);
+const byUserOf = (settings) =>
+  settings?.entityIdsByUser && typeof settings.entityIdsByUser === 'object'
+    ? settings.entityIdsByUser
+    : null;
+
+/**
+ * Whose favourites to show: each Home Assistant user has their own, so people
+ * sharing a profile do not share stars. Before anyone has their own list (or
+ * without a known user) the shared list from before is used.
+ * @param {{ entityIds?: string[], entityIdsByUser?: Record<string, string[]> } | undefined} settings
+ * @param {string | null | undefined} userId
+ */
+export const favoriteLightIdsFor = (settings, userId) => {
+  const byUser = byUserOf(settings);
+  if (userId && byUser) return idList(byUser[userId]);
+  return idList(settings?.entityIds);
 };
+
+/**
+ * @param {Record<string, any>} cardSettings
+ * @param {string | null} [userId]
+ */
+export const getFavoriteLightIds = (cardSettings, userId = null) =>
+  favoriteLightIdsFor(cardSettings?.[FAVORITE_LIGHTS_SETTINGS_KEY], userId);
 
 /**
  * Star or unstar a lamp. The home page gets the favourites card (first, full
  * width) with the first star and loses it with the last.
  * @param {{ pagesConfig: any, persistConfig: (config: any) => void, cardSettings: any, saveCardSetting: (id: string, setting: string, value: any) => void }} pages
  * @param {string} entityId
+ * @param {string | null} [userId] whose stars these are
  */
-export function toggleFavoriteLight(pages, entityId) {
-  const current = getFavoriteLightIds(pages.cardSettings);
+export function toggleFavoriteLight(pages, entityId, userId = null) {
+  const current = getFavoriteLightIds(pages.cardSettings, userId);
   const next = current.includes(entityId)
     ? current.filter((id) => id !== entityId)
     : [...current, entityId];
-  pages.saveCardSetting(FAVORITE_LIGHTS_SETTINGS_KEY, 'entityIds', next);
+  let anyStars = next.length > 0;
+  if (userId) {
+    const byUser = {
+      ...byUserOf(pages.cardSettings?.[FAVORITE_LIGHTS_SETTINGS_KEY]),
+      [userId]: next,
+    };
+    pages.saveCardSetting(FAVORITE_LIGHTS_SETTINGS_KEY, 'entityIdsByUser', byUser);
+    // The card stays on the shared home page while anyone has a star.
+    anyStars = Object.values(byUser).some((ids) => idList(ids).length > 0);
+  } else {
+    pages.saveCardSetting(FAVORITE_LIGHTS_SETTINGS_KEY, 'entityIds', next);
+  }
 
   const home = Array.isArray(pages.pagesConfig?.[FAVORITE_LIGHTS_PAGE_ID])
     ? pages.pagesConfig[FAVORITE_LIGHTS_PAGE_ID]
     : [];
   const hasCard = home.includes(FAVORITE_LIGHTS_CARD_ID);
-  if (next.length > 0 && !hasCard) {
+  if (anyStars && !hasCard) {
     // One grid row tall (the row grows with the lamps), across the full width.
     pages.saveCardSetting(FAVORITE_LIGHTS_SETTINGS_KEY, 'size', 'small');
     pages.saveCardSetting(FAVORITE_LIGHTS_SETTINGS_KEY, 'colSpan', 'full');
@@ -34,7 +66,7 @@ export function toggleFavoriteLight(pages, entityId) {
       ...pages.pagesConfig,
       [FAVORITE_LIGHTS_PAGE_ID]: [FAVORITE_LIGHTS_CARD_ID, ...home],
     });
-  } else if (next.length === 0 && hasCard) {
+  } else if (!anyStars && hasCard) {
     pages.persistConfig({
       ...pages.pagesConfig,
       [FAVORITE_LIGHTS_PAGE_ID]: home.filter((id) => id !== FAVORITE_LIGHTS_CARD_ID),
