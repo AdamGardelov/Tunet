@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.118
+
+- Clearer labels when hiding a home task: until tomorrow, a week, or until it is fixed.
+
 ## 1.23.0-adam.117
 
 - A home task can be snoozed until tomorrow or for a week, or hidden until it is done.
