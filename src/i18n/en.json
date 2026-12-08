@@ -1673,5 +1673,16 @@
   "homeTasks.namesMore": "{names} +{more}",
   "homeTasks.dismiss": "Hide {title} until it changes",
   "homeTasks.dismissHint": "Hide until it changes",
-  "homeTasks.empty": "Nothing to sort out right now"
+  "homeTasks.empty": "Nothing to sort out right now",
+  "lights.viewList": "List",
+  "lights.viewMap": "Map",
+  "lights.mapHint": "Tap a lamp or a room",
+  "lights.moveLamps": "Move lamps",
+  "lights.moveDone": "Done",
+  "lights.moveHint": "Pick a lamp, then tap where it stands",
+  "lights.moveSelected": "Tap where {name} stands",
+  "lights.notOnMap": "Not on the map",
+  "lights.removeFromMap": "Remove from map",
+  "lights.mapLamp": "{name}, {state}",
+  "lights.mapLabel": "Map of the lamps"
 }

@@ -1673,5 +1673,16 @@
   "homeTasks.namesMore": "{names} +{more}",
   "homeTasks.dismiss": "Dölj {title} tills det ändras",
   "homeTasks.dismissHint": "Dölj tills det ändras",
-  "homeTasks.empty": "Inget att ordna just nu"
+  "homeTasks.empty": "Inget att ordna just nu",
+  "lights.viewList": "Lista",
+  "lights.viewMap": "Karta",
+  "lights.mapHint": "Tryck på en lampa eller ett rum",
+  "lights.moveLamps": "Flytta lampor",
+  "lights.moveDone": "Klar",
+  "lights.moveHint": "Välj en lampa och tryck där den står",
+  "lights.moveSelected": "Tryck där {name} står",
+  "lights.notOnMap": "Inte på kartan",
+  "lights.removeFromMap": "Ta bort från kartan",
+  "lights.mapLamp": "{name}, {state}",
+  "lights.mapLabel": "Karta över lamporna"
 }

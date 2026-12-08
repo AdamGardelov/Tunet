@@ -1673,5 +1673,16 @@
   "homeTasks.namesMore": "{names} +{more}",
   "homeTasks.dismiss": "Ocultar {title} hasta que cambie",
   "homeTasks.dismissHint": "Ocultar hasta que cambie",
-  "homeTasks.empty": "Nada pendiente ahora"
+  "homeTasks.empty": "Nada pendiente ahora",
+  "lights.viewList": "Lista",
+  "lights.viewMap": "Mapa",
+  "lights.mapHint": "Toca una lámpara o una habitación",
+  "lights.moveLamps": "Mover lámparas",
+  "lights.moveDone": "Listo",
+  "lights.moveHint": "Elige una lámpara y toca donde está",
+  "lights.moveSelected": "Toca donde está {name}",
+  "lights.notOnMap": "Fuera del mapa",
+  "lights.removeFromMap": "Quitar del mapa",
+  "lights.mapLamp": "{name}, {state}",
+  "lights.mapLabel": "Mapa de las lámparas"
 }

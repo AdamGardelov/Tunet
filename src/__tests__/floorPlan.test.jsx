@@ -1,0 +1,176 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import LightsPage from '../components/pages/LightsPage';
+import { getAreas, getEntityRegistry } from '../services/haClient';
+import {
+  FLOOR_PLAN_SETTINGS_KEY,
+  defaultLampSpots,
+  getFloorPlan,
+  placeLamps,
+  pointInPolygon,
+  polygonPath,
+} from '../utils/floorPlan';
+import { buildLightRooms } from '../utils/lightRooms';
+
+const pagesRef = { current: null };
+vi.mock('../contexts', () => ({ useOptionalPages: () => pagesRef.current }));
+vi.mock('../services/haClient', () => ({
+  getAreas: vi.fn(),
+  getEntityRegistry: vi.fn(),
+}));
+
+const t = (key) =>
+  ({
+    'lights.viewList': 'Lista',
+    'lights.viewMap': 'Karta',
+    'lights.mapLamp': '{name}, {state}',
+    'lights.on': 'Tänd',
+    'lights.off': 'Släckt',
+    'lights.turnOn': 'Tänd',
+    'lights.turnOff': 'Släck',
+    'lights.moveLamps': 'Flytta lampor',
+    'lights.moveDone': 'Klar',
+    'lights.removeFromMap': 'Ta bort från kartan',
+  })[key] || key;
+
+const square = (x, y, size) => [
+  [x, y],
+  [x + size, y],
+  [x + size, y + size],
+  [x, y + size],
+];
+
+const plan = {
+  width: 1000,
+  height: 500,
+  rooms: [
+    {
+      id: 'sovrum',
+      name: 'Sovrum',
+      points: square(0, 0, 500),
+      label: [250, 150],
+      lights: 'light.sovrum_sovrum',
+    },
+    { id: 'kok', name: 'Kök', points: square(500, 0, 500), label: [750, 150], open: 'social' },
+  ],
+  outlines: [{ open: 'social', points: square(500, 0, 500) }],
+};
+
+const lamp = (entityId, name, state = 'off') => ({
+  entity_id: entityId,
+  state,
+  attributes: { friendly_name: name, supported_color_modes: ['brightness'] },
+});
+
+const entities = () => ({
+  'light.sovrum_sovrum': {
+    entity_id: 'light.sovrum_sovrum',
+    state: 'on',
+    attributes: {
+      friendly_name: 'Sovrum',
+      is_hue_group: true,
+      hue_type: 'room',
+      entity_id: ['light.bed', 'light.tak'],
+    },
+  },
+  'light.bed': lamp('light.bed', 'Sovrum: Säng', 'on'),
+  'light.tak': lamp('light.tak', 'Sovrum: Tak'),
+  'light.star': lamp('light.star', 'Julstjärna'),
+});
+
+const rooms = () => buildLightRooms(entities());
+
+describe('floor plan helpers', () => {
+  it('reads a saved plan and ignores broken ones', () => {
+    expect(getFloorPlan({})).toBeNull();
+    expect(getFloorPlan({ [FLOOR_PLAN_SETTINGS_KEY]: { plan: { width: 1 } } })).toBeNull();
+    const saved = getFloorPlan({
+      [FLOOR_PLAN_SETTINGS_KEY]: { plan, positions: { 'light.a': [1, 2], 'light.b': 'x' } },
+    });
+    expect(saved.positions).toEqual({ 'light.a': [1, 2] });
+    expect(saved.removed).toEqual([]);
+  });
+
+  it('draws and hit-tests polygons', () => {
+    expect(polygonPath(square(0, 0, 10))).toBe('M0 0L10 0L10 10L0 10Z');
+    expect(pointInPolygon([5, 5], square(0, 0, 10))).toBe(true);
+    expect(pointInPolygon([15, 5], square(0, 0, 10))).toBe(false);
+  });
+
+  it('spreads lamps under the room name, inside the room', () => {
+    const spots = defaultLampSpots(plan.rooms[0], 3);
+    expect(spots).toHaveLength(3);
+    spots.forEach(([x, y]) => {
+      expect(pointInPolygon([x, y], plan.rooms[0].points)).toBe(true);
+      expect(y).toBeGreaterThan(150);
+    });
+    expect(new Set(spots.map((spot) => spot.join(','))).size).toBe(3);
+  });
+
+  it('places the lamps of mapped rooms and keeps the rest aside', () => {
+    const { placed, unplaced } = placeLamps({ plan, positions: {}, removed: [] }, rooms());
+    expect(placed.map((lamp) => lamp.entity.entity_id).sort()).toEqual(['light.bed', 'light.tak']);
+    expect(unplaced.map((lamp) => lamp.entity.entity_id)).toEqual(['light.star']);
+
+    const moved = placeLamps(
+      { plan, positions: { 'light.star': [700, 300] }, removed: ['light.tak'] },
+      rooms()
+    );
+    expect(moved.placed.find((lamp) => lamp.entity.entity_id === 'light.star')).toMatchObject({
+      x: 700,
+      y: 300,
+    });
+    expect(moved.unplaced.map((lamp) => lamp.entity.entity_id)).toEqual(['light.tak']);
+  });
+});
+
+describe('LightsPage map view', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    getAreas.mockResolvedValue([]);
+    getEntityRegistry.mockResolvedValue([]);
+  });
+
+  const renderPage = (saveCardSetting = vi.fn(), callService = vi.fn().mockResolvedValue()) => {
+    const pages = {
+      cardSettings: { [FLOOR_PLAN_SETTINGS_KEY]: { plan } },
+      saveCardSetting,
+      pagesConfig: {},
+      persistConfig: vi.fn(),
+    };
+    pagesRef.current = pages;
+    render(<LightsPage entities={entities()} callService={callService} conn={{}} t={t} />);
+    return { saveCardSetting, callService };
+  };
+
+  it('switches to the map and shows a lamp’s controls when it is tapped', () => {
+    const { callService } = renderPage();
+    fireEvent.click(screen.getByRole('radio', { name: 'Karta' }));
+    expect(localStorage.getItem('tunet_lights_view')).toBe('map');
+    const pins = screen.getAllByTestId('floor-plan-lamp');
+    expect(pins.map((pin) => pin.getAttribute('data-entity-id')).sort()).toEqual([
+      'light.bed',
+      'light.tak',
+    ]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, Släckt' }));
+    const row = screen.getByTestId('light-lamp');
+    fireEvent.click(within(row).getByRole('switch', { name: 'Tak: Tänd' }));
+    expect(callService).toHaveBeenCalledWith('light', 'toggle', { entity_id: 'light.tak' });
+  });
+
+  it('moves a lamp to where the map is tapped', () => {
+    localStorage.setItem('tunet_lights_view', 'map');
+    const { saveCardSetting } = renderPage();
+    const map = screen.getByTestId('floor-plan');
+    map.getBoundingClientRect = () =>
+      /** @type {DOMRect} */ ({ left: 0, top: 0, width: 200, height: 100 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Flytta lampor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Julstjärna' }));
+    fireEvent.click(map, { clientX: 150, clientY: 50 });
+    expect(saveCardSetting).toHaveBeenCalledWith(FLOOR_PLAN_SETTINGS_KEY, 'positions', {
+      'light.star': [750, 250],
+    });
+  });
+});
