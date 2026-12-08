@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.115
+
+- On the lights map, every room name sits in the room's top-left corner, with the lamps below it.
+
 ## 1.23.0-adam.114
 
 - On the lights map, drag a lamp to move it.
