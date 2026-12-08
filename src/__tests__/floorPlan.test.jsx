@@ -10,6 +10,8 @@ import {
   placeLamps,
   pointInPolygon,
   polygonPath,
+  turnPoint,
+  unturnPoint,
 } from '../utils/floorPlan';
 import { buildLightRooms } from '../utils/lightRooms';
 
@@ -96,6 +98,19 @@ describe('floor plan helpers', () => {
     expect(polygonPath(square(0, 0, 10))).toBe('M0 0L10 0L10 10L0 10Z');
     expect(pointInPolygon([5, 5], square(0, 0, 10))).toBe(true);
     expect(pointInPolygon([15, 5], square(0, 0, 10))).toBe(false);
+  });
+
+  it('turns a plan either way and back', () => {
+    const right = { width: 1000, height: 500 };
+    const left = { ...right, turn: 'left' };
+    // Clockwise: the top edge ends up on the right.
+    expect(turnPoint([0, 0], right)).toEqual([500, 0]);
+    // Left: the right edge ends up on top.
+    expect(turnPoint([1000, 250], left)).toEqual([250, 0]);
+    expect(turnPoint([0, 250], left)).toEqual([250, 1000]);
+    [right, left].forEach((plan) => {
+      expect(unturnPoint(turnPoint([123, 45], plan), plan)).toEqual([123, 45]);
+    });
   });
 
   it('spreads lamps under the room name, inside the room', () => {

@@ -10,6 +10,7 @@
  *                 lights?: 'light.hue_room', open?: 'group',
  *                 outdoor?: true }],          // a balcony: dashed, see-through
  *       outlines?: [{ open: 'group', points }],  // walls around open-plan rooms
+ *       turn?: 'left' | 'right',       // which way to turn it on a phone
  *     },
  *     positions: { 'light.x': [x, y] },  // lamps moved by hand
  *     removed: ['light.y'],             // lamps taken off the map
@@ -227,12 +228,17 @@ export function placeLamps(floorPlan, lightRooms, spacing = {}) {
 }
 
 /**
- * A quarter turn clockwise, for tall phone screens: the plan's top edge ends
- * up on the right. Stored points stay unturned.
+ * A quarter turn for tall phone screens. Clockwise by default (the plan's top
+ * edge ends up on the right); a plan with `turn: 'left'` turns the other way
+ * (its right edge ends up on top). Stored points stay unturned.
+ * @param {number[]} point
+ * @param {{ width: number, height: number, turn?: 'left' | 'right' }} plan
  */
-export const turnPoint = ([x, y], plan) => [plan.height - y, x];
-/** The way back from a turned point. @param {number[]} point @param {{ height: number }} plan */
-export const unturnPoint = ([x, y], plan) => [y, plan.height - x];
+export const turnPoint = ([x, y], plan) =>
+  plan.turn === 'left' ? [y, plan.width - x] : [plan.height - y, x];
+/** The way back from a turned point. @param {number[]} point @param {{ width: number, height: number, turn?: 'left' | 'right' }} plan */
+export const unturnPoint = ([x, y], plan) =>
+  plan.turn === 'left' ? [plan.width - y, x] : [y, plan.height - x];
 
 /** @param {any} plan */
 export function turnPlan(plan) {

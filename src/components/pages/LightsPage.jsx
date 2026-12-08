@@ -1,6 +1,5 @@
 import { memo, useState, useCallback, useRef, useMemo, useEffect } from 'react';
 import { Lightbulb, Check, ChevronLeft, ChevronRight, Power, Star } from '../../icons';
-import { getIconComponent } from '../../icons';
 import ActionFeedbackIndicator from '../ui/ActionFeedbackIndicator';
 import LightLevelSlider from '../ui/LightLevelSlider';
 import useActionFeedback from '../../hooks/useActionFeedback';
@@ -21,6 +20,7 @@ import { useOptionalPages } from '../../contexts';
 import { getFavoriteLightIds, toggleFavoriteLight } from '../../utils/favoriteLights';
 import { FLOOR_PLAN_SETTINGS_KEY, getFloorPlan } from '../../utils/floorPlan';
 import FloorPlanLights from './FloorPlanLights';
+import { lampIcon } from '../../utils/lampIcon';
 
 const VIEW_STORAGE_KEY = 'tunet_lights_view';
 const readView = () => {
@@ -204,8 +204,7 @@ function LampRow({
   const [brightness, holdBrightness] = useHeldValue(
     brightnessToStepPct(entity.attributes?.brightness)
   );
-  const iconName = entity.attributes?.icon;
-  const Icon = iconName ? getIconComponent(iconName) || Lightbulb : Lightbulb;
+  const Icon = lampIcon(entity, name);
   const meta = isUnavailable
     ? t('lights.noResponse')
     : isOn
