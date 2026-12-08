@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0-adam.109
+
+- "Att ordna" skips offline devices that have the Home Assistant label "Ignorera offline" (for example a cabin where the power is switched off); their batteries are still shown.
+- Battery sensors that report words (low/middle/high), such as a smoke detector, now show up when the battery is low.
+
 ## 1.23.0-adam.108
 
 - Tunet reloads itself when a new version has been installed, the next time the app comes back to the foreground, so the phone app no longer keeps running an old version.
