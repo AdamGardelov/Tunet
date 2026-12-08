@@ -85,6 +85,9 @@ export const useHomeAssistantMeta = () => {
   return context;
 };
 
+/** The signed-in Home Assistant user's id, or null (also outside the provider). */
+export const useOptionalHaUserId = () => useContext(HomeAssistantMetaContext)?.haUser?.id ?? null;
+
 /** @returns {HomeAssistantContextValue} */
 export const useHomeAssistant = () => {
   const entities = useHomeAssistantEntities();

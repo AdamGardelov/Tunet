@@ -108,6 +108,26 @@ describe('toggleFavoriteLight', () => {
     expect(toggleFavoriteLight(pages, 'light.candle')).toEqual([]);
     expect(pages.pagesConfig.home).toEqual(['car']);
   });
+  it('keeps each person’s stars apart on a shared profile', () => {
+    const pages = makePages([FAVORITE_LIGHTS_CARD_ID, 'car'], {
+      [FAVORITE_LIGHTS_SETTINGS_KEY]: { entityIdsByUser: { adam: ['light.candle'] } },
+    });
+    expect(getFavoriteLightIds(pages.cardSettings, 'emma')).toEqual([]);
+    toggleFavoriteLight(pages, 'light.tak', 'emma');
+    expect(getFavoriteLightIds(pages.cardSettings, 'emma')).toEqual(['light.tak']);
+    expect(getFavoriteLightIds(pages.cardSettings, 'adam')).toEqual(['light.candle']);
+
+    // Emma's last star goes, but Adam still has one: the card stays.
+    toggleFavoriteLight(pages, 'light.tak', 'emma');
+    expect(pages.pagesConfig.home).toContain(FAVORITE_LIGHTS_CARD_ID);
+    toggleFavoriteLight(pages, 'light.candle', 'adam');
+    expect(pages.pagesConfig.home).toEqual(['car']);
+  });
+
+  it('uses the shared list from before until people have their own', () => {
+    const settings = { [FAVORITE_LIGHTS_SETTINGS_KEY]: { entityIds: ['light.candle'] } };
+    expect(getFavoriteLightIds(settings, 'emma')).toEqual(['light.candle']);
+  });
 });
 
 describe('star on the lights tab', () => {
