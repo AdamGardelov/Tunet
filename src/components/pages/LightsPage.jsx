@@ -431,8 +431,8 @@ function ViewSwitch({ view, onChange, t }) {
           onClick={() => onChange(key)}
           className="min-h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors"
           style={{
-            backgroundColor: view === key ? 'var(--text-primary)' : 'transparent',
-            color: view === key ? 'var(--bg-primary)' : 'var(--text-secondary)',
+            backgroundColor: view === key ? 'var(--glass-bg-hover)' : 'transparent',
+            color: view === key ? 'var(--text-primary)' : 'var(--text-muted)',
           }}
         >
           {label}

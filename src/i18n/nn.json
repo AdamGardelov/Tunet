@@ -1679,7 +1679,7 @@
   "lights.mapHint": "Trykk på ei lampe eller eit rom",
   "lights.moveLamps": "Flytt lamper",
   "lights.moveDone": "Ferdig",
-  "lights.moveHint": "Vel ei lampe og trykk der ho står",
+  "lights.moveHint": "Dra lampene dit dei står",
   "lights.moveSelected": "Trykk der {name} står",
   "lights.notOnMap": "Ikkje på kartet",
   "lights.removeFromMap": "Fjern frå kartet",

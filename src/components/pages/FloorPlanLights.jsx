@@ -28,7 +28,7 @@ const pct = (value, total) => `${(value / total) * 100}%`;
 const TURN_BELOW_PX = 560;
 const PIN_PX = 34;
 
-function LampPin({ lamp, plan, selected, moving, onSelect, t }) {
+function LampPin({ lamp, plan, selected, moving, dragging, onSelect, onDragStart, t }) {
   const { entity, name } = lamp;
   const isOn = entity.state === 'on';
   const isUnavailable = isLightUnavailable(entity);
@@ -46,10 +46,11 @@ function LampPin({ lamp, plan, selected, moving, onSelect, t }) {
         event.stopPropagation();
         onSelect(lamp);
       }}
+      onPointerDown={moving ? (event) => onDragStart(event, lamp) : undefined}
       aria-pressed={selected}
       aria-label={fill(t('lights.mapLamp'), { name, state })}
       title={name}
-      className={`absolute flex h-[2.125rem] w-[2.125rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border transition-all duration-300 active:scale-90 ${isUnavailable ? 'opacity-40' : ''} ${moving && !selected ? 'opacity-70' : ''}`}
+      className={`absolute flex h-[2.125rem] w-[2.125rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border ${dragging ? 'scale-125 cursor-grabbing' : 'transition-all duration-300 active:scale-90'} ${moving && !dragging ? 'cursor-grab' : ''} ${isUnavailable ? 'opacity-40' : ''}`}
       style={{
         left: pct(lamp.x, plan.width),
         top: pct(lamp.y, plan.height),
@@ -62,7 +63,8 @@ function LampPin({ lamp, plan, selected, moving, onSelect, t }) {
           : isLit
             ? `0 0 18px 2px rgba(${color}, 0.45)`
             : undefined,
-        zIndex: selected ? 2 : 1,
+        zIndex: dragging ? 3 : selected ? 2 : 1,
+        touchAction: moving ? 'none' : undefined,
       }}
     >
       <Icon className="h-4 w-4 stroke-[1.75px]" aria-hidden="true" />
@@ -147,18 +149,83 @@ export default function FloorPlanLights({
         : { kind: 'lamp', id: lamp.entity.entity_id }
     );
 
-  const placeAt = (event) => {
-    if (!moving || !selectedLamp || !mapRef.current) return;
-    const box = mapRef.current.getBoundingClientRect();
-    if (!box.width || !box.height) return;
-    const x = Math.round(((event.clientX - box.left) / box.width) * plan.width);
-    const y = Math.round(((event.clientY - box.top) / box.height) * plan.height);
-    if (x < 0 || y < 0 || x > plan.width || y > plan.height) return;
-    onMoveLamp(
-      selectedLamp.entity.entity_id,
-      turned ? unturnPoint([x, y], floorPlan.plan) : [x, y]
-    );
+  /** Where on the plan (as drawn) a pointer is; null outside the map. */
+  const pointOnMap = (event, { clamp = false } = {}) => {
+    const box = mapRef.current?.getBoundingClientRect();
+    if (!box?.width || !box?.height) return null;
+    let x = Math.round(((event.clientX - box.left) / box.width) * plan.width);
+    let y = Math.round(((event.clientY - box.top) / box.height) * plan.height);
+    if (clamp) {
+      x = Math.min(Math.max(x, 0), plan.width);
+      y = Math.min(Math.max(y, 0), plan.height);
+    } else if (x < 0 || y < 0 || x > plan.width || y > plan.height) {
+      return null;
+    }
+    return [x, y];
   };
+  const saveSpot = (entityId, point) =>
+    onMoveLamp(entityId, turned ? unturnPoint(point, floorPlan.plan) : point);
+
+  const placeAt = (event) => {
+    if (!moving || !selectedLamp) return;
+    const point = pointOnMap(event);
+    if (point) saveSpot(selectedLamp.entity.entity_id, point);
+  };
+
+  // Dragging a lamp while moving lamps. A press that barely moves stays a tap.
+  const [drag, setDrag] = useState(null); // { id, point }
+  const dragRef = useRef(null);
+  const swallowClickRef = useRef(false);
+  const startDrag = (event, lamp) => {
+    if (event.button !== undefined && event.button !== 0) return;
+    const target = event.currentTarget;
+    target.setPointerCapture?.(event.pointerId);
+    dragRef.current = {
+      id: lamp.entity.entity_id,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    };
+    const onMove = (moveEvent) => {
+      const current = dragRef.current;
+      if (!current) return;
+      if (
+        !current.moved &&
+        Math.hypot(moveEvent.clientX - current.startX, moveEvent.clientY - current.startY) < 6
+      ) {
+        return;
+      }
+      current.moved = true;
+      const point = pointOnMap(moveEvent, { clamp: true });
+      if (point) setDrag({ id: current.id, point });
+    };
+    const onEnd = (endEvent) => {
+      target.removeEventListener('pointermove', onMove);
+      target.removeEventListener('pointerup', onEnd);
+      target.removeEventListener('pointercancel', onEnd);
+      const current = dragRef.current;
+      dragRef.current = null;
+      setDrag(null);
+      if (!current?.moved || endEvent.type === 'pointercancel') return;
+      swallowClickRef.current = true;
+      const point = pointOnMap(endEvent, { clamp: true });
+      if (point) saveSpot(current.id, point);
+      setSelected({ kind: 'lamp', id: current.id });
+    };
+    target.addEventListener('pointermove', onMove);
+    target.addEventListener('pointerup', onEnd);
+    target.addEventListener('pointercancel', onEnd);
+  };
+  const onPinSelect = (lamp) => {
+    if (swallowClickRef.current) {
+      swallowClickRef.current = false;
+      return;
+    }
+    selectLamp(lamp);
+  };
+  const selectedIsPlaced =
+    Boolean(selectedLamp) &&
+    placed.some((lamp) => lamp.entity.entity_id === selectedLamp.entity.entity_id);
 
   const openGroups = new Set(plan.rooms.filter((room) => room.open).map((room) => room.open));
 
@@ -167,7 +234,7 @@ export default function FloorPlanLights({
       <div className="mb-3 flex min-h-9 items-center justify-end gap-2 px-1">
         {moving ? (
           <p className="min-w-0 flex-1 text-[13px] text-[var(--text-secondary)]">
-            {selectedLamp
+            {selectedLamp && !selectedIsPlaced
               ? fill(t('lights.moveSelected'), { name: selectedLamp.name })
               : t('lights.moveHint')}
           </p>
@@ -180,9 +247,9 @@ export default function FloorPlanLights({
           aria-pressed={moving}
           className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors"
           style={{
-            backgroundColor: moving ? 'var(--text-primary)' : 'var(--card-bg)',
-            color: moving ? 'var(--bg-primary)' : 'var(--text-secondary)',
-            border: '1px solid var(--glass-border)',
+            backgroundColor: moving ? 'var(--accent-bg)' : 'var(--card-bg)',
+            color: moving ? 'var(--accent-color)' : 'var(--text-secondary)',
+            border: `1px solid ${moving ? 'transparent' : 'var(--glass-border)'}`,
           }}
         >
           {!moving && <Move className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -196,7 +263,7 @@ export default function FloorPlanLights({
         role="group"
         aria-label={t('lights.mapLabel')}
         onClick={placeAt}
-        className={`relative w-full select-none ${moving && selectedLamp ? 'cursor-crosshair' : ''}`}
+        className={`relative w-full select-none ${moving && selectedLamp && !selectedIsPlaced ? 'cursor-crosshair' : ''}`}
         style={{ aspectRatio: `${plan.width} / ${plan.height}` }}
       >
         <svg
@@ -299,11 +366,17 @@ export default function FloorPlanLights({
         {placed.map((lamp) => (
           <LampPin
             key={lamp.entity.entity_id}
-            lamp={lamp}
+            lamp={
+              drag?.id === lamp.entity.entity_id
+                ? { ...lamp, x: drag.point[0], y: drag.point[1] }
+                : lamp
+            }
             plan={plan}
             selected={selectedLamp?.entity.entity_id === lamp.entity.entity_id}
             moving={moving}
-            onSelect={selectLamp}
+            dragging={drag?.id === lamp.entity.entity_id}
+            onSelect={onPinSelect}
+            onDragStart={startDrag}
             t={t}
           />
         ))}
@@ -340,8 +413,7 @@ export default function FloorPlanLights({
 
       <div className="mt-4">
         {moving ? (
-          selectedLamp &&
-          placed.some((lamp) => lamp.entity.entity_id === selectedLamp.entity.entity_id) && (
+          selectedIsPlaced && (
             <button
               type="button"
               onClick={() => {

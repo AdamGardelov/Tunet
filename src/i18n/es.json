@@ -1679,7 +1679,7 @@
   "lights.mapHint": "Toca una lámpara o una habitación",
   "lights.moveLamps": "Mover lámparas",
   "lights.moveDone": "Listo",
-  "lights.moveHint": "Elige una lámpara y toca donde está",
+  "lights.moveHint": "Arrastra las lámparas a donde están",
   "lights.moveSelected": "Toca donde está {name}",
   "lights.notOnMap": "Fuera del mapa",
   "lights.removeFromMap": "Quitar del mapa",
