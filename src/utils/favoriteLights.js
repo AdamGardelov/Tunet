@@ -26,12 +26,38 @@ export const favoriteLightIdsFor = (settings, userId) => {
  * Quick picks shown above the favourite lamps: scripts or scenes that set
  * several lamps at once ("Morgon"). Shared by everyone using the profile.
  * @param {any} settings
- * @returns {{ entityId: string, name?: string, subtitle?: string, icon?: string }[]}
+ * @returns {{ entityId: string, name?: string, subtitle?: string, icon?: string, from?: string, until?: string }[]}
  */
 export const quickRoutinesOf = (settings) =>
   (Array.isArray(settings?.routines) ? settings.routines : []).filter(
     (routine) => typeof routine?.entityId === 'string' && /^(script|scene)\./.test(routine.entityId)
   );
+
+const minutesOf = (value) => {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? '').trim());
+  if (!match) return null;
+  const minutes = Number(match[1]) * 60 + Number(match[2]);
+  return minutes >= 0 && minutes <= 24 * 60 ? minutes : null;
+};
+
+/**
+ * Whether a quick pick is shown at this time. "from" and "until" are local
+ * "HH:MM" times; "until" is not included and may pass midnight ("15:00" to
+ * "00:00" is the evening). Without both times it is always shown.
+ * @param {{ from?: string, until?: string }} routine
+ * @param {Date} now
+ */
+export const isRoutineShownAt = (routine, now) => {
+  const from = minutesOf(routine?.from);
+  let until = minutesOf(routine?.until);
+  if (from === null || until === null || from === until) return true;
+  const current = now.getHours() * 60 + now.getMinutes();
+  if (until < from) {
+    if (until === 0) until = 24 * 60;
+    else return current >= from || current < until;
+  }
+  return current >= from && current < until;
+};
 
 /**
  * @param {Record<string, any>} cardSettings

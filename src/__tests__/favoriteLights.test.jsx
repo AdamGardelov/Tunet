@@ -7,6 +7,7 @@ import {
   FAVORITE_LIGHTS_CARD_ID,
   FAVORITE_LIGHTS_SETTINGS_KEY,
   getFavoriteLightIds,
+  isRoutineShownAt,
   toggleFavoriteLight,
 } from '../utils/favoriteLights';
 
@@ -284,5 +285,52 @@ describe('quick picks', () => {
     });
     toggleFavoriteLight(pages, 'light.candle');
     expect(pages.pagesConfig.home).toContain(FAVORITE_LIGHTS_CARD_ID);
+  });
+});
+
+describe('quick pick hours', () => {
+  const at = (h, m = 0) => new Date(2026, 11, 9, h, m);
+  const morning = { from: '05:00', until: '12:00' };
+  const evening = { from: '15:00', until: '00:00' };
+  const night = { from: '22:00', until: '02:00' };
+
+  it('shows the morning pick from five until noon', () => {
+    expect(isRoutineShownAt(morning, at(4, 59))).toBe(false);
+    expect(isRoutineShownAt(morning, at(5))).toBe(true);
+    expect(isRoutineShownAt(morning, at(11, 59))).toBe(true);
+    expect(isRoutineShownAt(morning, at(12))).toBe(false);
+  });
+
+  it('shows the evening pick until midnight', () => {
+    expect(isRoutineShownAt(evening, at(14, 59))).toBe(false);
+    expect(isRoutineShownAt(evening, at(15))).toBe(true);
+    expect(isRoutineShownAt(evening, at(23, 59))).toBe(true);
+    expect(isRoutineShownAt(evening, at(0, 30))).toBe(false);
+  });
+
+  it('handles hours past midnight and missing times', () => {
+    expect(isRoutineShownAt(night, at(1))).toBe(true);
+    expect(isRoutineShownAt(night, at(3))).toBe(false);
+    expect(isRoutineShownAt({}, at(3))).toBe(true);
+  });
+
+  it('hides picks out of their hours, and the badge with them', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(at(13));
+    render(
+      <FavoriteLightsCard
+        cardId="favorite_lights"
+        settings={{
+          routines: [{ entityId: 'script.morgon', name: 'Morgon', ...morning }],
+          entityIds: ['light.candle'],
+        }}
+        entities={{ ...entities, 'script.morgon': { state: 'off', attributes: {} } }}
+        callService={vi.fn()}
+        t={t}
+      />
+    );
+    expect(screen.queryByText('Snabbval')).toBeNull();
+    expect(screen.queryByTestId('quick-routine-tile')).toBeNull();
+    vi.useRealTimers();
   });
 });
