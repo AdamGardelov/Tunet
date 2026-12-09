@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.120
+
+- Away mode uses a palm tree icon instead of a plane, which read like flight mode.
+
 ## 1.23.0-adam.119
 
 - Favourite lamps are kept per Home Assistant user, so people sharing a profile have their own stars.
