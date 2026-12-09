@@ -7,6 +7,30 @@ import { compactControlTone, compactIconTile } from '../ui/compactControlStyles'
 const DEFAULT_REFILL_DOSES = 120;
 // Matches the Home Assistant reminder to buy a new inhaler (14 days = 28 doses).
 const DEFAULT_LOW_SUPPLY_DAYS = 14;
+// The litter box should be emptied at least every other day.
+const DEFAULT_LITTER_DUE_DAYS = 2;
+
+const localDay = (date) =>
+  Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000);
+
+/**
+ * Whole calendar days since an input_datetime was set, or null when it has no
+ * usable value. Uses the helper's own local date parts when they are there.
+ * @param {any} entity
+ * @param {Date} now
+ */
+export const daysSinceDatetime = (entity, now) => {
+  const attrs = entity?.attributes || {};
+  let date = null;
+  if (Number.isFinite(Number(attrs.year)) && Number(attrs.year) > 0) {
+    date = new Date(Number(attrs.year), Number(attrs.month) - 1, Number(attrs.day));
+  } else {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(entity?.state ?? ''));
+    if (match) date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  if (!date || Number.isNaN(date.getTime())) return null;
+  return Math.max(0, localDay(now) - localDay(date));
+};
 
 const scriptSetting = (value) =>
   typeof value === 'string' && value.startsWith('script.') ? value : null;
@@ -90,12 +114,36 @@ const MedicationCard = ({
   const extraEvening = Number.parseInt(entities[settings.extraEveningEntityId]?.state, 10) || 0;
   const canExtra = Boolean(extraDoseScriptId);
   const canUndoExtra = Boolean(undoExtraDoseScriptId) && extraMorning + extraEvening > 0;
-  const hasMenu = canRefill || canExtra;
+
+  const morningDone = entities[mapping.morningId]?.state === 'on';
+  const eveningDone = entities[mapping.eveningId]?.state === 'on';
+
+  // Litter box: an input_datetime holds when it was last emptied. The card
+  // only brings it up when it is due; "Kattlåda" in the ⋮ menu marks it
+  // emptied at any time.
+  const litterEntityId =
+    typeof settings.litterEntityId === 'string' && entities[settings.litterEntityId]
+      ? settings.litterEntityId
+      : null;
+  const litterScriptId = scriptSetting(settings.litterScriptId);
+  const litterDueDays =
+    Number(settings.litterDueDays) > 0 ? Number(settings.litterDueDays) : DEFAULT_LITTER_DUE_DAYS;
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!litterEntityId) return undefined;
+    const timer = setInterval(() => setNow(new Date()), 5 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [litterEntityId]);
+  const litterDays = litterEntityId ? daysSinceDatetime(entities[litterEntityId], now) : null;
+  const litterDue = Boolean(litterEntityId) && (litterDays === null || litterDays >= litterDueDays);
+  const litterStatus = getStatus('litter');
+  // Both doses still to give leaves little room: the litter button gets shorter.
+  const litterTight = litterDue && !morningDone && !eveningDone;
+
+  const hasMenu = canRefill || canExtra || Boolean(litterEntityId);
 
   // Both doses given: the card steps back to one quiet "done for today" line.
   // Tapping it brings the two dose buttons back (to undo a mistaken tap).
-  const morningDone = entities[mapping.morningId]?.state === 'on';
-  const eveningDone = entities[mapping.eveningId]?.state === 'on';
   const dayDone = Boolean(mapping.morningId && mapping.eveningId) && morningDone && eveningDone;
   const [showDoseButtons, setShowDoseButtons] = useState(false);
   useEffect(() => {
@@ -117,6 +165,23 @@ const MedicationCard = ({
       if (ok) setRefillStep(null);
     },
     [callService, editMode, runAction]
+  );
+
+  const markLitterEmptied = useCallback(
+    async (event) => {
+      event.stopPropagation();
+      if (editMode || !litterEntityId) return;
+      const ok = await runAction('litter', () =>
+        litterScriptId
+          ? callService('script', 'turn_on', { entity_id: litterScriptId })
+          : callService('input_datetime', 'set_datetime', {
+              entity_id: litterEntityId,
+              timestamp: Math.floor(Date.now() / 1000),
+            })
+      );
+      if (ok) setRefillStep(null);
+    },
+    [callService, editMode, litterEntityId, litterScriptId, runAction]
   );
 
   const confirmRefill = useCallback(
@@ -296,6 +361,27 @@ const MedicationCard = ({
                   </span>
                 </button>
               )}
+              {litterEntityId && (
+                <button
+                  type="button"
+                  onClick={markLitterEmptied}
+                  disabled={litterStatus === 'pending'}
+                  aria-label="Kattlådan tömd nu"
+                  data-testid="medication-litter-menu"
+                  className={`${menuButtonClass} ${
+                    litterStatus === 'error'
+                      ? compactControlTone.error
+                      : litterStatus === 'success'
+                        ? compactControlTone.success
+                        : compactControlTone.idle
+                  }`}
+                >
+                  {litterStatus !== 'idle' && (
+                    <ActionFeedbackIndicator status={litterStatus} className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Kattlåda</span>
+                </button>
+              )}
             </>
           )}
           {refillStep === 'extra' && (
@@ -370,39 +456,69 @@ const MedicationCard = ({
         </div>
       ) : (
         <>
-          {/* Text only when it says something: low supply, or the quiet "done" state. */}
-          {(showSupply || collapsed) && (
-            <div className="min-w-0 flex-1">
-              {showSupply ? (
-                <>
+          {litterDue && !editMode ? (
+            // Due litter box takes the text spot; tapping it marks it emptied.
+            <button
+              type="button"
+              onClick={markLitterEmptied}
+              disabled={litterStatus === 'pending'}
+              aria-label={`Töm kattlådan${litterDays === null ? '' : `, senast tömd för ${litterDays} dagar sedan`}. Tryck när den är tömd`}
+              data-testid="medication-litter-due"
+              className={`touch-feedback flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border ${litterTight ? 'px-2' : 'px-3'} text-left transition-colors active:scale-[0.98] ${
+                litterStatus === 'error'
+                  ? compactControlTone.error
+                  : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]'
+              }`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13px] leading-tight font-bold text-[var(--status-warning-fg)]">
+                  {litterTight ? 'Kattlåda' : 'Töm kattlådan'}
+                </span>
+                <span className="mt-0.5 block truncate text-[11px] font-medium text-[var(--text-secondary)]">
+                  {litterDays === null
+                    ? 'Tryck när tömd'
+                    : `${litterDays} dagar${litterTight ? '' : ' sedan'}`}
+                </span>
+              </span>
+              {litterStatus !== 'idle' && (
+                <ActionFeedbackIndicator status={litterStatus} className="h-4 w-4 shrink-0" />
+              )}
+            </button>
+          ) : (
+            /* Text only when it says something: low supply, or the quiet "done" state. */
+            (showSupply || collapsed) && (
+              <div className="min-w-0 flex-1">
+                {showSupply ? (
+                  <>
+                    <p
+                      className={`line-clamp-2 text-[13px] leading-tight font-bold ${
+                        hasDoseValue
+                          ? 'text-[var(--status-warning-fg)]'
+                          : 'text-[var(--text-primary)]'
+                      }`}
+                      data-testid="medication-supply"
+                    >
+                      {hasDoseValue
+                        ? `${doses % 2 === 0 ? days : `ca ${days}`} dagar kvar`
+                        : 'Dosantal saknas'}
+                    </p>
+                    {hasDoseValue && (
+                      <p className="mt-1 truncate text-[11px] font-medium text-[var(--text-secondary)]">
+                        {doses} doser
+                      </p>
+                    )}
+                  </>
+                ) : (
                   <p
                     className={`line-clamp-2 text-[13px] leading-tight font-bold ${
-                      hasDoseValue
-                        ? 'text-[var(--status-warning-fg)]'
-                        : 'text-[var(--text-primary)]'
+                      collapsed ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'
                     }`}
-                    data-testid="medication-supply"
                   >
-                    {hasDoseValue
-                      ? `${doses % 2 === 0 ? days : `ca ${days}`} dagar kvar`
-                      : 'Dosantal saknas'}
+                    {settings.title || 'Sparvens inhalator'}
                   </p>
-                  {hasDoseValue && (
-                    <p className="mt-1 truncate text-[11px] font-medium text-[var(--text-secondary)]">
-                      {doses} doser
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p
-                  className={`line-clamp-2 text-[13px] leading-tight font-bold ${
-                    collapsed ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'
-                  }`}
-                >
-                  {settings.title || 'Sparvens inhalator'}
-                </p>
-              )}
-            </div>
+                )}
+              </div>
+            )
           )}
           {collapsed ? (
             <button
@@ -425,11 +541,20 @@ const MedicationCard = ({
             </button>
           ) : (
             <div
-              className={`grid grid-cols-2 gap-2 ${showSupply ? 'min-w-[164px]' : 'min-w-0 flex-1'}`}
+              className={
+                litterDue && !editMode
+                  ? `flex shrink-0 gap-2 ${litterTight ? '[&>button]:w-[62px]' : '[&>button]:w-[76px]'}`
+                  : `grid grid-cols-2 gap-2 ${showSupply ? 'min-w-[164px]' : 'min-w-0 flex-1'}`
+              }
               data-testid="medication-dose-actions"
             >
-              <DoseButton entityId={mapping.morningId} label="Morgon" extra={extraMorning} />
-              <DoseButton entityId={mapping.eveningId} label="Kväll" extra={extraEvening} />
+              {/* With the litter box asking for space, only doses still to give are shown. */}
+              {!(litterDue && !editMode && morningDone) && (
+                <DoseButton entityId={mapping.morningId} label="Morgon" extra={extraMorning} />
+              )}
+              {!(litterDue && !editMode && eveningDone) && (
+                <DoseButton entityId={mapping.eveningId} label="Kväll" extra={extraEvening} />
+              )}
             </div>
           )}
         </>
