@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.122
+
+- The litter box reminder gets its own row in the cat card, with a clear Tömd button.
+
 ## 1.23.0-adam.121
 
 - The cat card reminds you to empty the litter box when it is due, and marks it emptied with one tap.
