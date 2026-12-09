@@ -1530,5 +1530,7 @@
   "airing.showInHeader": "显示通风按钮",
   "nordpool.run.now": "现在",
   "nordpool.run.tomorrow": "明天",
-  "nordpool.run.tonight": "今晚"
+  "nordpool.run.tonight": "今晚",
+  "nordpool.run.delay": "延迟 {hours} 小时",
+  "nordpool.run.startNow": "立即启动"
 }

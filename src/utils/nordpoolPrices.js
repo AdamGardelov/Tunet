@@ -140,22 +140,44 @@ function averageOver(prices, startTime, endTime) {
 }
 
 /**
- * The cheapest time to run something for `hours`, starting now or at a later
- * price change, within the prices that are known.
+ * The cheapest time to run something for `hours`, within the prices that are
+ * known. With `step` (hours) the start is a delay the machine can be set to:
+ * now, or a whole number of steps from now, up to `maxDelay` hours. Without
+ * it the run may start now or at any later price change.
  *
  * @param {Array<{ start: string, end: string, value: number }>} prices
  * @param {number} hours
- * @param {{ now?: Date, from?: string, until?: string }} [options]
- * @returns {{ start: Date, end: Date, avg: number, startsNow: boolean } | null}
+ * @param {{ now?: Date, from?: string, until?: string, step?: number, maxDelay?: number }} [options]
+ * @returns {{ start: Date, end: Date, avg: number, startsNow: boolean, delayHours: number } | null}
  */
-export function cheapestWindow(prices, hours, { now = new Date(), from, until } = {}) {
+export function cheapestWindow(
+  prices,
+  hours,
+  { now = new Date(), from, until, step, maxDelay } = {}
+) {
   const length = Number(hours) * 3600 * 1000;
   if (!prices.length || !(length > 0)) return null;
   const nowTime = now.getTime();
-  const starts = [
-    nowTime,
-    ...prices.map((price) => new Date(price.start).getTime()).filter((time) => time > nowTime),
-  ];
+  const lastEnd = Math.max(...prices.map((price) => new Date(price.end).getTime()));
+  const stepMs = Number(step) > 0 ? Number(step) * 3600 * 1000 : null;
+  const maxDelayMs = Number(maxDelay) > 0 ? Number(maxDelay) * 3600 * 1000 : Infinity;
+  const starts = [];
+  if (stepMs) {
+    for (
+      let delay = 0;
+      delay <= maxDelayMs && nowTime + delay + length <= lastEnd;
+      delay += stepMs
+    ) {
+      starts.push(nowTime + delay);
+    }
+  } else {
+    starts.push(
+      nowTime,
+      ...prices
+        .map((price) => new Date(price.start).getTime())
+        .filter((time) => time > nowTime && time - nowTime <= maxDelayMs)
+    );
+  }
   let best = null;
   for (const startTime of starts) {
     if (!startsWithinHours(new Date(startTime), from, until)) continue;
@@ -165,7 +187,9 @@ export function cheapestWindow(prices, hours, { now = new Date(), from, until } 
       best = { start: new Date(startTime), end: new Date(startTime + length), avg };
     }
   }
-  return best && { ...best, startsNow: best.start.getTime() === nowTime };
+  if (!best) return null;
+  const delayHours = Math.round(((best.start.getTime() - nowTime) / 3600000) * 100) / 100;
+  return { ...best, startsNow: delayHours === 0, delayHours };
 }
 
 /**

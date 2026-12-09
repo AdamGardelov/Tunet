@@ -1693,5 +1693,7 @@
   "lights.mapLabel": "Map of the lamps",
   "nordpool.run.now": "Now",
   "nordpool.run.tomorrow": "tomorrow",
-  "nordpool.run.tonight": "tonight"
+  "nordpool.run.tonight": "tonight",
+  "nordpool.run.delay": "Delay {hours} h",
+  "nordpool.run.startNow": "Start now"
 }
