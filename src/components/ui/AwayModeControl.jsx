@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { Check, Plane, X } from '../../icons';
+import { Check, TreePalm, X } from '../../icons';
 import useActionFeedback from '../../hooks/useActionFeedback';
 import ActionFeedbackIndicator from './ActionFeedbackIndicator';
 
@@ -97,7 +97,7 @@ function AwayModeChipView({ entityId, entity, callService, t }) {
       }`}
     >
       {status === 'idle' ? (
-        <Plane className="h-4 w-4" aria-hidden="true" />
+        <TreePalm className="h-4 w-4" aria-hidden="true" />
       ) : (
         <ActionFeedbackIndicator status={status} className="h-4 w-4" />
       )}

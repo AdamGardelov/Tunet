@@ -167,7 +167,7 @@ export {
   RotateCcw,
   ArrowUp,
   ArrowDown,
-  Plane,
+  TreePalm,
   ShieldCheck,
   SlidersHorizontal,
   EllipsisVertical,
