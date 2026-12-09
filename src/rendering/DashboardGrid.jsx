@@ -309,6 +309,8 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
           id.startsWith('action_button_') ||
           id.startsWith('favorite_lights') ||
           id.startsWith('home_tasks');
+        // The cat card keeps its usual height but may grow (litter box row).
+        const growsFromBase = id.startsWith('medication_card_');
 
         return (
           <div
@@ -320,7 +322,8 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
               gridColumnStart: isMobile ? undefined : placement.col,
               gridRowEnd: `span ${forcedSpan}`,
               gridColumnEnd: colSpan > 1 ? `span ${colSpan}` : undefined,
-              height: autoHeight ? undefined : `${cardHeight}px`,
+              height: autoHeight || growsFromBase ? undefined : `${cardHeight}px`,
+              ...(growsFromBase ? { minHeight: `${cardHeight}px`, display: 'grid' } : {}),
             }}
           >
             {heading && !isSpacerCard && (
