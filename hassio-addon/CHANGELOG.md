@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.130
+
+- On the phone the electricity price card stays right under the cat card.
+
 ## 1.23.0-adam.129
 
 - The electricity price card shows what each suggested run of the dishwasher, washing machine or dryer costs.
