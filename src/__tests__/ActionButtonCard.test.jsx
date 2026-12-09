@@ -109,4 +109,19 @@ describe('action button card', () => {
       'quick_controls_1',
     ]);
   });
+
+  it('keeps the electricity price right under the cat card on the phone', () => {
+    const items = [
+      { id: 'car_card_1', placement: { row: 7, col: 1 } },
+      { id: 'medication_card_1', placement: { row: 8, col: 1 } },
+      { id: 'nordpool_card_1', placement: { row: 9, col: 1 } },
+      { id: 'favorite_lights', placement: { row: 1, col: 1 } },
+    ];
+    expect(sortCardPlacements(items, true).map((item) => item.id)).toEqual([
+      'favorite_lights',
+      'medication_card_1',
+      'nordpool_card_1',
+      'car_card_1',
+    ]);
+  });
 });
