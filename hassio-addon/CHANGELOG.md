@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.121
+
+- The cat card reminds you to empty the litter box when it is due, and marks it emptied with one tap.
+
 ## 1.23.0-adam.120
 
 - Away mode uses a palm tree icon instead of a plane, which read like flight mode.
