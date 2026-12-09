@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.126
+
+- The electricity price card works with the Nord Pool integration built into Home Assistant, with quarter-hour prices.
+
 ## 1.23.0-adam.125
 
 - Quick picks can have their own hours, so Morgon only shows in the morning and Kväll in the evening.
