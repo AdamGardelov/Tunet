@@ -301,7 +301,7 @@ function AddCardContent({
   const nordpoolOptionsSnapshot = useMemo(() => {
     if (addCardType !== 'nordpool') return [];
     return entityIds
-      .filter((id) => id.startsWith('sensor.') && id.toLowerCase().includes('nordpool'))
+      .filter((id) => id.startsWith('sensor.') && /nordpool|nord_pool/.test(id.toLowerCase()))
       .map((id) => ({ id, name: getEntityName(id) }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [addCardType, entityIds, getEntityName]);
