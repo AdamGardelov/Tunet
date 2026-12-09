@@ -168,6 +168,7 @@ export {
   ArrowUp,
   ArrowDown,
   TreePalm,
+  WashingMachine,
   ShieldCheck,
   SlidersHorizontal,
   EllipsisVertical,

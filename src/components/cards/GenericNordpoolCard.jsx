@@ -1,9 +1,68 @@
 import { memo } from 'react';
 import SparkLine from '../charts/SparkLine';
-import { Zap } from '../../icons';
+import { Zap, Utensils, WashingMachine } from '../../icons';
 import { getIconComponent } from '../../icons';
 import { useHomeAssistantMeta } from '../../contexts';
 import useNordpoolPrices from '../../hooks/useNordpoolPrices';
+import { cheapestWindow, localDateKey } from '../../utils/nordpoolPrices';
+
+const RUN_ICONS = { utensils: Utensils, washing: WashingMachine, zap: Zap };
+const clock = (date) =>
+  `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+
+/** "Nu–02:15", "22:15–02:15", "i natt 01:30–05:30" or "i morgon 13:00–15:30". */
+function describeWindow(window, now, translate) {
+  const end = clock(window.end);
+  if (window.startsNow) return `${translate('nordpool.run.now')}–${end}`;
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const isTomorrow = localDateKey(window.start) === localDateKey(tomorrow);
+  // After midnight but before morning reads as tonight when said in the afternoon or evening.
+  const isTonight = isTomorrow && window.start.getHours() < 6 && now.getHours() >= 12;
+  const prefix = isTonight
+    ? `${translate('nordpool.run.tonight')} `
+    : isTomorrow
+      ? `${translate('nordpool.run.tomorrow')} `
+      : '';
+  return `${prefix}${clock(window.start)}–${end}`;
+}
+
+/** The cheapest time to run each of the household's machines. */
+function RunSuggestions({ items, prices, decimals, currency, translate, dense }) {
+  const now = new Date();
+  const rows = items
+    .map((item) => ({
+      item,
+      window: cheapestWindow(prices, item.hours, { now, from: item.from, until: item.until }),
+    }))
+    .filter((row) => row.window);
+  if (!rows.length) return null;
+  return (
+    <div className={`${dense ? 'mt-3' : 'mt-4'} flex flex-col gap-1.5`} data-testid="nordpool-run">
+      {rows.map(({ item, window }) => {
+        const RowIcon = RUN_ICONS[item.icon] || Zap;
+        return (
+          <div
+            key={item.id || item.name}
+            className="flex items-center gap-2.5 rounded-xl border px-3 py-2"
+            style={{ backgroundColor: 'var(--glass-bg)', borderColor: 'var(--glass-border)' }}
+          >
+            <RowIcon className="h-4 w-4 shrink-0 text-amber-400" style={{ strokeWidth: 1.75 }} />
+            <span className="text-sm font-semibold text-[var(--text-primary)]">{item.name}</span>
+            <span
+              className={`min-w-0 flex-1 truncate text-sm tabular-nums ${window.startsNow ? 'font-semibold text-[var(--status-success-fg)]' : 'text-[var(--text-secondary)]'}`}
+            >
+              {describeWindow(window, now, translate)}
+            </span>
+            <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
+              {window.avg.toFixed(decimals)} {currency}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 const GenericNordpoolCard = memo(
   /** @param {any} props */ function GenericNordpoolCard({
@@ -36,6 +95,9 @@ const GenericNordpoolCard = memo(
     const decimals = settings.decimals ?? 2;
     const Icon = customIcons?.[cardId] ? getIconComponent(customIcons[cardId]) || Zap : Zap;
     const isDenseMobile = isMobile && settings.size !== 'small';
+    const runItems = Array.isArray(settings.runSuggestions)
+      ? settings.runSuggestions.filter((item) => item && Number(item.hours) > 0)
+      : [];
 
     // Determine price level
     let levelText = translate('power.level.normal');
@@ -123,7 +185,7 @@ const GenericNordpoolCard = memo(
           if (!editMode && onOpen) onOpen();
         }}
         className={`glass-texture touch-feedback group relative flex h-full flex-col justify-between overflow-hidden rounded-3xl border font-sans transition-colors duration-500 ${isDenseMobile ? 'p-5' : 'p-7'} ${!editMode ? 'cursor-pointer active:scale-[0.98]' : 'cursor-move'}`}
-        style={cardStyle}
+        style={runItems.length ? { ...cardStyle, minHeight: 'var(--card-base-height)' } : cardStyle}
       >
         {controls}
         <div className={`relative z-10 ${isDenseMobile ? 'pb-16' : 'pb-20'}`}>
@@ -177,6 +239,16 @@ const GenericNordpoolCard = memo(
               </div>
             )}
           </div>
+          {runItems.length > 0 && (
+            <RunSuggestions
+              items={runItems}
+              prices={fullPriceData}
+              decimals={decimals}
+              currency={currency}
+              translate={translate}
+              dense={isDenseMobile}
+            />
+          )}
         </div>
         <div className="absolute inset-x-0 bottom-0">
           <SparkLine
