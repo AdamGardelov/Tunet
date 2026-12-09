@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.129
+
+- The electricity price card shows what each suggested run of the dishwasher, washing machine or dryer costs.
+
 ## 1.23.0-adam.128
 
 - The electricity price popup shows the Norwegian subsidy toggle only for Norwegian prices.
