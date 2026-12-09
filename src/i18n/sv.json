@@ -1651,6 +1651,7 @@
   "lights.favoriteOn": "Visas på hemfliken",
   "lights.favoriteOff": "Visa på hemfliken",
   "lights.favoritesEmpty": "Stjärnmärk lampor på lampfliken så hamnar de här",
+  "lights.quickPicks": "Snabbval",
   "lights.swipeHint": "Svep i sidled för att ändra ljusstyrkan",
   "homeTasks.title": "Att ordna",
   "homeTasks.battery": "Byt batteri i {name}",

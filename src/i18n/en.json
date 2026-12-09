@@ -1651,6 +1651,7 @@
   "lights.favoriteOn": "Shown on the home tab",
   "lights.favoriteOff": "Show on the home tab",
   "lights.favoritesEmpty": "Star lamps on the lights tab to see them here",
+  "lights.quickPicks": "Quick picks",
   "lights.swipeHint": "Swipe sideways to change the brightness",
   "homeTasks.title": "To do at home",
   "homeTasks.battery": "Replace the battery in {name}",

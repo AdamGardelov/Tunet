@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Star } from '../../icons';
+import { Moon, Star, Sun, Sunrise } from '../../icons';
 import ActionFeedbackIndicator from '../ui/ActionFeedbackIndicator';
 import useActionFeedback from '../../hooks/useActionFeedback';
 import { LIGHT_INK, litBackground } from '../ui/lightSurface';
@@ -13,7 +13,7 @@ import {
 import { getLightColor } from '../../utils/lightColor';
 import { isLightDimmable, isLightUnavailable, stripRoomPrefix } from '../../utils/lightRooms';
 import { useOptionalHaUserId } from '../../contexts/HomeAssistantContext';
-import { favoriteLightIdsFor } from '../../utils/favoriteLights';
+import { favoriteLightIdsFor, quickRoutinesOf } from '../../utils/favoriteLights';
 import { lampIcon } from '../../utils/lampIcon';
 
 /** The Hue room of each lamp, shown next to its state ("Hall · 20 %"). */
@@ -245,6 +245,43 @@ function FavoriteLightTile({
   );
 }
 
+const ROUTINE_ICONS = { sun: Sun, moon: Moon, sunrise: Sunrise };
+
+/** A script or scene that sets several lamps at once, e.g. "Morgon". */
+function RoutineTile({ routine, entity, status, editMode, onRun }) {
+  const Icon = ROUTINE_ICONS[routine.icon] || Sun;
+  const name = routine.name || entity?.attributes?.friendly_name || routine.entityId;
+  const unavailable = !entity || entity.state === 'unavailable';
+  return (
+    <button
+      type="button"
+      onClick={onRun}
+      disabled={editMode || unavailable || status === 'pending'}
+      aria-label={routine.subtitle ? `${name}: ${routine.subtitle}` : name}
+      data-testid="quick-routine-tile"
+      className={`relative flex min-h-[3.25rem] min-w-0 items-center gap-2.5 overflow-hidden rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-3 py-2 text-left font-sans transition-transform duration-300 select-none active:scale-[0.97] ${unavailable ? 'opacity-45' : ''}`}
+    >
+      <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-bg)] text-[var(--accent-color)]">
+        {status === 'idle' ? (
+          <Icon className="h-4 w-4 stroke-[1.75px]" aria-hidden="true" />
+        ) : (
+          <ActionFeedbackIndicator status={status} className="h-3.5 w-3.5" />
+        )}
+      </span>
+      <span className="relative min-w-0 flex-1">
+        <span className="block truncate text-sm leading-tight font-semibold text-[var(--text-primary)]">
+          {name}
+        </span>
+        {routine.subtitle && (
+          <span className="block truncate text-xs leading-tight text-[var(--text-muted)]">
+            {routine.subtitle}
+          </span>
+        )}
+      </span>
+    </button>
+  );
+}
+
 /**
  * The lamps starred on the lights tab, as tiles: tap to switch a lamp, swipe
  * sideways to dim it. Tone stays on the lights tab.
@@ -266,6 +303,8 @@ function FavoriteLightsCard({
   const entityIds = givenIds || favoriteLightIdsFor(settings, haUserId);
   const ids = entityIds.filter((id) => editMode || entities?.[id]);
   const rooms = hueRoomNames(entities, ids);
+  // Quick picks ("Morgon", "Kväll"): shared by everyone, shown above the lamps.
+  const routines = quickRoutinesOf(settings);
 
   return (
     <div
@@ -278,6 +317,34 @@ function FavoriteLightsCard({
       style={editMode ? cardStyle : undefined}
     >
       {controls}
+      {routines.length > 0 && (
+        <>
+          <span className="mb-2 ml-1 inline-flex items-center rounded-full border border-[var(--card-border)] bg-[var(--card-bg)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase">
+            {t('lights.quickPicks')}
+          </span>
+          <div
+            className="mb-2 grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-4"
+            data-testid="quick-routines"
+          >
+            {routines.map((routine) => (
+              <RoutineTile
+                key={routine.entityId}
+                routine={routine}
+                entity={entities?.[routine.entityId]}
+                status={getStatus(routine.entityId)}
+                editMode={editMode}
+                onRun={() =>
+                  runAction(routine.entityId, () =>
+                    callService(routine.entityId.split('.')[0], 'turn_on', {
+                      entity_id: routine.entityId,
+                    })
+                  )
+                }
+              />
+            ))}
+          </div>
+        </>
+      )}
       {ids.length === 0 ? (
         <div className="flex min-h-[3.25rem] items-center gap-3 rounded-2xl border border-[var(--card-border)] bg-[var(--card-bg)] px-4 text-sm text-[var(--text-muted)]">
           <Star className="h-4 w-4 shrink-0" aria-hidden="true" />

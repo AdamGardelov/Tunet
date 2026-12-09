@@ -1651,6 +1651,7 @@
   "lights.favoriteOn": "Vert vist på heimefana",
   "lights.favoriteOff": "Vis på heimefana",
   "lights.favoritesEmpty": "Stjernemerk lamper på lysfana så hamnar dei her",
+  "lights.quickPicks": "Snøggval",
   "lights.swipeHint": "Sveip sidelengs for å endre lysstyrken",
   "homeTasks.title": "Å ordne",
   "homeTasks.battery": "Byt batteri i {name}",

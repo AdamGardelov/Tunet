@@ -23,6 +23,17 @@ export const favoriteLightIdsFor = (settings, userId) => {
 };
 
 /**
+ * Quick picks shown above the favourite lamps: scripts or scenes that set
+ * several lamps at once ("Morgon"). Shared by everyone using the profile.
+ * @param {any} settings
+ * @returns {{ entityId: string, name?: string, subtitle?: string, icon?: string }[]}
+ */
+export const quickRoutinesOf = (settings) =>
+  (Array.isArray(settings?.routines) ? settings.routines : []).filter(
+    (routine) => typeof routine?.entityId === 'string' && /^(script|scene)\./.test(routine.entityId)
+  );
+
+/**
  * @param {Record<string, any>} cardSettings
  * @param {string | null} [userId]
  */
@@ -52,6 +63,11 @@ export function toggleFavoriteLight(pages, entityId, userId = null) {
     anyStars = Object.values(byUser).some((ids) => idList(ids).length > 0);
   } else {
     pages.saveCardSetting(FAVORITE_LIGHTS_SETTINGS_KEY, 'entityIds', next);
+  }
+
+  // Quick picks keep the card on the home page without any stars.
+  if (quickRoutinesOf(pages.cardSettings?.[FAVORITE_LIGHTS_SETTINGS_KEY]).length > 0) {
+    anyStars = true;
   }
 
   const home = Array.isArray(pages.pagesConfig?.[FAVORITE_LIGHTS_PAGE_ID])

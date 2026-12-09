@@ -1651,6 +1651,7 @@
   "lights.favoriteOn": "Wird auf dem Startreiter gezeigt",
   "lights.favoriteOff": "Auf dem Startreiter zeigen",
   "lights.favoritesEmpty": "Markiere Lampen im Lichter-Reiter mit einem Stern, um sie hier zu sehen",
+  "lights.quickPicks": "Schnellwahl",
   "lights.swipeHint": "Zum Ändern der Helligkeit seitlich wischen",
   "homeTasks.title": "Zu erledigen",
   "homeTasks.battery": "Batterie in {name} wechseln",
