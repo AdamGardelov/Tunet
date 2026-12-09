@@ -27,8 +27,19 @@ function describeWindow(window, now, translate) {
   return `${prefix}${clock(window.start)}–${end}`;
 }
 
+/**
+ * What a run costs, from the energy it uses (kWh) and the average price over
+ * it plus any fixed extra per kWh (grid fee, tax), or null without energy.
+ */
+export function runCost(item, window, extraPerKwh = 0) {
+  const kwh = Number(item?.kwh);
+  if (!(kwh > 0) || !window) return null;
+  const extra = Number(extraPerKwh);
+  return kwh * (window.avg + (Number.isFinite(extra) ? extra : 0));
+}
+
 /** The cheapest time to run each of the household's machines. */
-function RunSuggestions({ items, prices, decimals, currency, translate, dense }) {
+function RunSuggestions({ items, prices, decimals, currency, translate, dense, extraPerKwh }) {
   const now = new Date();
   const rows = items
     .map((item) => ({
@@ -54,9 +65,21 @@ function RunSuggestions({ items, prices, decimals, currency, translate, dense })
             >
               {describeWindow(window, now, translate)}
             </span>
-            <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
-              {window.avg.toFixed(decimals)} {currency}
-            </span>
+            {(() => {
+              const cost = runCost(item, window, extraPerKwh);
+              return cost === null ? (
+                <span className="shrink-0 text-xs text-[var(--text-muted)] tabular-nums">
+                  {window.avg.toFixed(decimals)} {currency}
+                </span>
+              ) : (
+                <span
+                  className="shrink-0 text-sm font-semibold text-[var(--text-primary)] tabular-nums"
+                  title={`${item.kwh} kWh · ${window.avg.toFixed(decimals)} ${currency}/kWh`}
+                >
+                  ≈ {cost.toFixed(2)} {currency}
+                </span>
+              );
+            })()}
           </div>
         );
       })}
@@ -247,6 +270,7 @@ const GenericNordpoolCard = memo(
               currency={currency}
               translate={translate}
               dense={isDenseMobile}
+              extraPerKwh={settings.extraPerKwh}
             />
           )}
         </div>
