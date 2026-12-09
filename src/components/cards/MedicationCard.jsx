@@ -284,12 +284,13 @@ const MedicationCard = ({
       style={
         collapsed
           ? /** @type {any} */ ({
+              minHeight: 'var(--card-base-height)',
               ...cardStyle,
               '--card-accent': 'var(--text-muted)',
               backgroundColor: 'var(--card-bg)',
               borderColor: 'var(--card-border)',
             })
-          : cardStyle
+          : { minHeight: 'var(--card-base-height)', ...cardStyle }
       }
       aria-label={settings.title || 'Sparvens inhalator'}
       data-day-done={collapsed ? 'true' : undefined}
