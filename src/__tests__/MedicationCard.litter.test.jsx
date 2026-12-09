@@ -68,14 +68,9 @@ describe('MedicationCard litter box', () => {
     const due = screen.getByTestId('medication-litter-due');
     expect(due).toHaveTextContent('Töm kattlådan');
     expect(due).toHaveTextContent('2 dagar sedan');
-    // Morning is already given, so only the evening button stays next to it.
-    expect(
-      screen.queryByTestId('medication-dose-control-input_boolean.sparven_medicin_morgon')
-    ).toBeNull();
-    expect(
-      screen.getByTestId('medication-dose-control-input_boolean.sparven_medicin_kvall')
-    ).toBeInTheDocument();
-    fireEvent.click(due);
+    // The doses keep their own row.
+    expect(screen.getByTestId('medication-dose-actions').children).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Kattlådan tömd nu' }));
     expect(callService).toHaveBeenCalledWith('script', 'turn_on', {
       entity_id: 'script.kattlada_tomd',
     });

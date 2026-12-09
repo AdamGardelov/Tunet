@@ -191,9 +191,12 @@ describe('custom routine cards', () => {
     expect(screen.queryByText('Sparvens inhalator')).not.toBeInTheDocument();
     expect(screen.queryByText(/2\/dag/i)).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Sparvens inhalator' })).toHaveClass(
-      'items-center',
-      'gap-3',
+      'justify-center',
       'px-5'
+    );
+    expect(screen.getByTestId('medication-dose-actions').parentElement).toHaveClass(
+      'items-center',
+      'gap-3'
     );
     expect(screen.getByTestId('medication-dose-actions')).toHaveClass(
       'min-w-[164px]',

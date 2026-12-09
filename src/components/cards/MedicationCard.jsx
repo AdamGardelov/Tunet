@@ -137,8 +137,6 @@ const MedicationCard = ({
   const litterDays = litterEntityId ? daysSinceDatetime(entities[litterEntityId], now) : null;
   const litterDue = Boolean(litterEntityId) && (litterDays === null || litterDays >= litterDueDays);
   const litterStatus = getStatus('litter');
-  // Both doses still to give leaves little room: the litter button gets shorter.
-  const litterTight = litterDue && !morningDone && !eveningDone;
 
   const hasMenu = canRefill || canExtra || Boolean(litterEntityId);
 
@@ -282,7 +280,7 @@ const MedicationCard = ({
     <section
       key={cardId}
       {...dragProps}
-      className={`group relative flex h-full items-center gap-3 overflow-hidden rounded-3xl border px-5 py-3 font-sans transition-colors duration-500 ${editMode ? 'cursor-move' : ''}`}
+      className={`group relative flex h-full flex-col justify-center gap-2.5 overflow-hidden rounded-3xl border px-5 py-3 font-sans transition-colors duration-500 ${editMode ? 'cursor-move' : ''}`}
       style={
         collapsed
           ? /** @type {any} */ ({
@@ -297,196 +295,168 @@ const MedicationCard = ({
       data-day-done={collapsed ? 'true' : undefined}
     >
       {controls}
-      {refillOpen && hasDoseValue && !editMode ? (
-        // In the ⋮ menu the icon tile shows how many doses are left.
-        <span
-          className={`${compactIconTile} flex-col gap-0 leading-none`}
-          role="img"
-          aria-label={`${doses} doser kvar, räcker ca ${days} dagar`}
-          data-testid="medication-doses-left"
-        >
-          <span className="text-[15px] font-bold tabular-nums">{doses}</span>
-          <span className="text-[9px] font-semibold">doser</span>
-        </span>
-      ) : (
-        <span className={compactIconTile}>
-          <Cat className="h-6 w-6 stroke-[1.7px]" />
-        </span>
-      )}
-      {refillOpen && !editMode ? (
-        <div className="flex min-w-0 flex-1 gap-2" data-testid="medication-refill-actions">
-          {refillStep === 'menu' && (
-            <>
-              {canExtra && (
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setRefillStep('extra');
-                  }}
-                  data-testid="medication-extra-start"
-                  className={`${menuButtonClass} ${compactControlTone.idle}`}
-                >
-                  Extra dos
-                </button>
-              )}
-              {canUndoExtra && (
-                <button
-                  type="button"
-                  onClick={(event) => runMenuScript(event, 'undo', undoExtraDoseScriptId)}
-                  disabled={getStatus('undo') === 'pending'}
-                  aria-label="Ångra extra dos"
-                  data-testid="medication-extra-undo"
-                  className={`${menuButtonClass} ${getStatus('undo') === 'error' ? compactControlTone.error : compactControlTone.idle}`}
-                >
-                  {getStatus('undo') !== 'idle' && (
-                    <ActionFeedbackIndicator status={getStatus('undo')} className="h-4 w-4" />
-                  )}
-                  Ångra
-                </button>
-              )}
-              {canRefill && (
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    setRefillStep('confirm');
-                  }}
-                  aria-label="Ny inhalator köpt"
-                  data-testid="medication-refill-start"
-                  className={`${menuButtonClass} ${compactControlTone.idle}`}
-                >
-                  <span className="truncate">
-                    {canExtra || canUndoExtra ? 'Ny inhalator' : 'Ny inhalator köpt'}
-                  </span>
-                </button>
-              )}
-              {litterEntityId && (
-                <button
-                  type="button"
-                  onClick={markLitterEmptied}
-                  disabled={litterStatus === 'pending'}
-                  aria-label="Kattlådan tömd nu"
-                  data-testid="medication-litter-menu"
-                  className={`${menuButtonClass} ${
-                    litterStatus === 'error'
-                      ? compactControlTone.error
-                      : litterStatus === 'success'
-                        ? compactControlTone.success
-                        : compactControlTone.idle
-                  }`}
-                >
-                  {litterStatus !== 'idle' && (
-                    <ActionFeedbackIndicator status={litterStatus} className="h-4 w-4" />
-                  )}
-                  <span className="truncate">Kattlåda</span>
-                </button>
-              )}
-            </>
-          )}
-          {refillStep === 'extra' && (
-            <>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setRefillStep(null);
-                }}
-                className={`${menuButtonClass} ${compactControlTone.idle}`}
-              >
-                Avbryt
-              </button>
-              {[1, 2].map((count) => (
-                <button
-                  key={count}
-                  type="button"
-                  onClick={(event) =>
-                    runMenuScript(event, `extra-${count}`, extraDoseScriptId, { antal: count })
-                  }
-                  disabled={getStatus(`extra-${count}`) === 'pending'}
-                  aria-label={count === 1 ? 'Registrera 1 extra dos' : 'Registrera 2 extra doser'}
-                  data-testid={`medication-extra-${count}`}
-                  className={`${menuButtonClass} ${
-                    getStatus(`extra-${count}`) === 'error'
-                      ? compactControlTone.error
-                      : compactControlTone.success
-                  }`}
-                >
-                  {getStatus(`extra-${count}`) !== 'idle' && (
-                    <ActionFeedbackIndicator
-                      status={getStatus(`extra-${count}`)}
-                      className="h-4 w-4"
-                    />
-                  )}
-                  +{count} {count === 1 ? 'dos' : 'doser'}
-                </button>
-              ))}
-            </>
-          )}
-          {refillStep === 'confirm' && (
-            <>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setRefillStep(null);
-                }}
-                className={`${menuButtonClass} ${compactControlTone.idle}`}
-              >
-                Avbryt
-              </button>
-              <button
-                type="button"
-                onClick={confirmRefill}
-                disabled={refillStatus === 'pending'}
-                aria-busy={refillStatus === 'pending'}
-                aria-label={`Ja, sätt räknaren till ${refillDoses} doser`}
-                data-testid="medication-refill-confirm"
-                className={`${menuButtonClass} ${
-                  refillStatus === 'error' ? compactControlTone.error : compactControlTone.success
-                }`}
-              >
-                {refillStatus !== 'idle' && (
-                  <ActionFeedbackIndicator status={refillStatus} className="h-4 w-4" />
+      <div className="flex w-full min-w-0 items-center gap-3">
+        {refillOpen && hasDoseValue && !editMode ? (
+          // In the ⋮ menu the icon tile shows how many doses are left.
+          <span
+            className={`${compactIconTile} flex-col gap-0 leading-none`}
+            role="img"
+            aria-label={`${doses} doser kvar, räcker ca ${days} dagar`}
+            data-testid="medication-doses-left"
+          >
+            <span className="text-[15px] font-bold tabular-nums">{doses}</span>
+            <span className="text-[9px] font-semibold">doser</span>
+          </span>
+        ) : (
+          <span className={compactIconTile}>
+            <Cat className="h-6 w-6 stroke-[1.7px]" />
+          </span>
+        )}
+        {refillOpen && !editMode ? (
+          <div className="flex min-w-0 flex-1 gap-2" data-testid="medication-refill-actions">
+            {refillStep === 'menu' && (
+              <>
+                {canExtra && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setRefillStep('extra');
+                    }}
+                    data-testid="medication-extra-start"
+                    className={`${menuButtonClass} ${compactControlTone.idle}`}
+                  >
+                    Extra dos
+                  </button>
                 )}
-                <span className="truncate">Ja, {refillDoses} doser</span>
-              </button>
-            </>
-          )}
-        </div>
-      ) : (
-        <>
-          {litterDue && !editMode ? (
-            // Due litter box takes the text spot; tapping it marks it emptied.
-            <button
-              type="button"
-              onClick={markLitterEmptied}
-              disabled={litterStatus === 'pending'}
-              aria-label={`Töm kattlådan${litterDays === null ? '' : `, senast tömd för ${litterDays} dagar sedan`}. Tryck när den är tömd`}
-              data-testid="medication-litter-due"
-              className={`touch-feedback flex h-11 min-w-0 flex-1 items-center gap-2 rounded-2xl border ${litterTight ? 'px-2' : 'px-3'} text-left transition-colors active:scale-[0.98] ${
-                litterStatus === 'error'
-                  ? compactControlTone.error
-                  : 'border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]'
-              }`}
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] leading-tight font-bold text-[var(--status-warning-fg)]">
-                  {litterTight ? 'Kattlåda' : 'Töm kattlådan'}
-                </span>
-                <span className="mt-0.5 block truncate text-[11px] font-medium text-[var(--text-secondary)]">
-                  {litterDays === null
-                    ? 'Tryck när tömd'
-                    : `${litterDays} dagar${litterTight ? '' : ' sedan'}`}
-                </span>
-              </span>
-              {litterStatus !== 'idle' && (
-                <ActionFeedbackIndicator status={litterStatus} className="h-4 w-4 shrink-0" />
-              )}
-            </button>
-          ) : (
-            /* Text only when it says something: low supply, or the quiet "done" state. */
-            (showSupply || collapsed) && (
+                {canUndoExtra && (
+                  <button
+                    type="button"
+                    onClick={(event) => runMenuScript(event, 'undo', undoExtraDoseScriptId)}
+                    disabled={getStatus('undo') === 'pending'}
+                    aria-label="Ångra extra dos"
+                    data-testid="medication-extra-undo"
+                    className={`${menuButtonClass} ${getStatus('undo') === 'error' ? compactControlTone.error : compactControlTone.idle}`}
+                  >
+                    {getStatus('undo') !== 'idle' && (
+                      <ActionFeedbackIndicator status={getStatus('undo')} className="h-4 w-4" />
+                    )}
+                    Ångra
+                  </button>
+                )}
+                {canRefill && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setRefillStep('confirm');
+                    }}
+                    aria-label="Ny inhalator köpt"
+                    data-testid="medication-refill-start"
+                    className={`${menuButtonClass} ${compactControlTone.idle}`}
+                  >
+                    <span className="truncate">
+                      {canExtra || canUndoExtra ? 'Ny inhalator' : 'Ny inhalator köpt'}
+                    </span>
+                  </button>
+                )}
+                {litterEntityId && !litterDue && (
+                  <button
+                    type="button"
+                    onClick={markLitterEmptied}
+                    disabled={litterStatus === 'pending'}
+                    aria-label="Kattlådan tömd nu"
+                    data-testid="medication-litter-menu"
+                    className={`${menuButtonClass} ${
+                      litterStatus === 'error'
+                        ? compactControlTone.error
+                        : litterStatus === 'success'
+                          ? compactControlTone.success
+                          : compactControlTone.idle
+                    }`}
+                  >
+                    {litterStatus !== 'idle' && (
+                      <ActionFeedbackIndicator status={litterStatus} className="h-4 w-4" />
+                    )}
+                    <span className="truncate">Kattlåda</span>
+                  </button>
+                )}
+              </>
+            )}
+            {refillStep === 'extra' && (
+              <>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setRefillStep(null);
+                  }}
+                  className={`${menuButtonClass} ${compactControlTone.idle}`}
+                >
+                  Avbryt
+                </button>
+                {[1, 2].map((count) => (
+                  <button
+                    key={count}
+                    type="button"
+                    onClick={(event) =>
+                      runMenuScript(event, `extra-${count}`, extraDoseScriptId, { antal: count })
+                    }
+                    disabled={getStatus(`extra-${count}`) === 'pending'}
+                    aria-label={count === 1 ? 'Registrera 1 extra dos' : 'Registrera 2 extra doser'}
+                    data-testid={`medication-extra-${count}`}
+                    className={`${menuButtonClass} ${
+                      getStatus(`extra-${count}`) === 'error'
+                        ? compactControlTone.error
+                        : compactControlTone.success
+                    }`}
+                  >
+                    {getStatus(`extra-${count}`) !== 'idle' && (
+                      <ActionFeedbackIndicator
+                        status={getStatus(`extra-${count}`)}
+                        className="h-4 w-4"
+                      />
+                    )}
+                    +{count} {count === 1 ? 'dos' : 'doser'}
+                  </button>
+                ))}
+              </>
+            )}
+            {refillStep === 'confirm' && (
+              <>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    setRefillStep(null);
+                  }}
+                  className={`${menuButtonClass} ${compactControlTone.idle}`}
+                >
+                  Avbryt
+                </button>
+                <button
+                  type="button"
+                  onClick={confirmRefill}
+                  disabled={refillStatus === 'pending'}
+                  aria-busy={refillStatus === 'pending'}
+                  aria-label={`Ja, sätt räknaren till ${refillDoses} doser`}
+                  data-testid="medication-refill-confirm"
+                  className={`${menuButtonClass} ${
+                    refillStatus === 'error' ? compactControlTone.error : compactControlTone.success
+                  }`}
+                >
+                  {refillStatus !== 'idle' && (
+                    <ActionFeedbackIndicator status={refillStatus} className="h-4 w-4" />
+                  )}
+                  <span className="truncate">Ja, {refillDoses} doser</span>
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Text only when it says something: low supply, or the quiet "done" state. */}
+            {(showSupply || collapsed) && (
               <div className="min-w-0 flex-1">
                 {showSupply ? (
                   <>
@@ -518,61 +488,85 @@ const MedicationCard = ({
                   </p>
                 )}
               </div>
-            )
-          )}
-          {collapsed ? (
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                setShowDoseButtons(true);
-              }}
-              aria-label={`Dagens doser givna${extraToday > 0 ? `, ${extraToday} extra` : ''}. Visa doserna`}
-              data-testid="medication-day-done"
-              className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl px-2 text-[12px] font-semibold text-[var(--status-success-fg)] transition-colors hover:bg-[var(--glass-bg-hover)] active:scale-[0.97]"
-            >
-              <Check className="h-4 w-4" aria-hidden="true" />
-              <span>Klart idag</span>
-              {extraToday > 0 && (
-                <span className="font-medium text-[var(--text-secondary)] tabular-nums">
-                  +{extraToday}
-                </span>
-              )}
-            </button>
-          ) : (
-            <div
-              className={
-                litterDue && !editMode
-                  ? `flex shrink-0 gap-2 ${litterTight ? '[&>button]:w-[62px]' : '[&>button]:w-[76px]'}`
-                  : `grid grid-cols-2 gap-2 ${showSupply ? 'min-w-[164px]' : 'min-w-0 flex-1'}`
-              }
-              data-testid="medication-dose-actions"
-            >
-              {/* With the litter box asking for space, only doses still to give are shown. */}
-              {!(litterDue && !editMode && morningDone) && (
+            )}
+            {collapsed ? (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setShowDoseButtons(true);
+                }}
+                aria-label={`Dagens doser givna${extraToday > 0 ? `, ${extraToday} extra` : ''}. Visa doserna`}
+                data-testid="medication-day-done"
+                className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl px-2 text-[12px] font-semibold text-[var(--status-success-fg)] transition-colors hover:bg-[var(--glass-bg-hover)] active:scale-[0.97]"
+              >
+                <Check className="h-4 w-4" aria-hidden="true" />
+                <span>Klart idag</span>
+                {extraToday > 0 && (
+                  <span className="font-medium text-[var(--text-secondary)] tabular-nums">
+                    +{extraToday}
+                  </span>
+                )}
+              </button>
+            ) : (
+              <div
+                className={`grid grid-cols-2 gap-2 ${showSupply ? 'min-w-[164px]' : 'min-w-0 flex-1'}`}
+                data-testid="medication-dose-actions"
+              >
                 <DoseButton entityId={mapping.morningId} label="Morgon" extra={extraMorning} />
-              )}
-              {!(litterDue && !editMode && eveningDone) && (
                 <DoseButton entityId={mapping.eveningId} label="Kväll" extra={extraEvening} />
-              )}
-            </div>
-          )}
-        </>
-      )}
-      {hasMenu && !editMode && (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            setRefillStep((step) => (step ? null : 'menu'));
-          }}
-          aria-expanded={refillOpen}
-          aria-label="Fler val för medicinen"
-          data-testid="medication-menu-button"
-          className="-mr-2 flex h-11 w-8 shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)] active:scale-95"
+              </div>
+            )}
+          </>
+        )}
+        {hasMenu && !editMode && (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              setRefillStep((step) => (step ? null : 'menu'));
+            }}
+            aria-expanded={refillOpen}
+            aria-label="Fler val för medicinen"
+            data-testid="medication-menu-button"
+            className="-mr-2 flex h-11 w-8 shrink-0 items-center justify-center rounded-xl text-[var(--text-secondary)] transition-colors hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)] active:scale-95"
+          >
+            <EllipsisVertical className="h-5 w-5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {litterDue && !editMode && (
+        // Its own row under the doses while the litter box is due.
+        <div
+          className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] py-1.5 pr-1.5 pl-4"
+          data-testid="medication-litter-due"
         >
-          <EllipsisVertical className="h-5 w-5" aria-hidden="true" />
-        </button>
+          <p className="min-w-0 flex-1 truncate text-[13px] leading-tight">
+            <span className="font-bold text-[var(--status-warning-fg)]">Töm kattlådan</span>
+            <span className="font-medium text-[var(--text-secondary)]">
+              {litterDays === null
+                ? ''
+                : ` · ${litterDays === 1 ? 'i går' : `${litterDays} dagar sedan`}`}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={markLitterEmptied}
+            disabled={litterStatus === 'pending'}
+            aria-label="Kattlådan tömd nu"
+            data-testid="medication-litter-done"
+            className={`touch-feedback flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[12px] font-bold active:scale-[0.97] ${
+              litterStatus === 'error' ? compactControlTone.error : compactControlTone.success
+            }`}
+          >
+            {litterStatus === 'idle' ? (
+              <Check className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <ActionFeedbackIndicator status={litterStatus} className="h-4 w-4" />
+            )}
+            Tömd
+          </button>
+        </div>
       )}
     </section>
   );
