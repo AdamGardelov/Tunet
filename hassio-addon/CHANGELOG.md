@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.125
+
+- Quick picks can have their own hours, so Morgon only shows in the morning and Kväll in the evening.
+
 ## 1.23.0-adam.124
 
 - Quick picks: routines such as Morgon and Kväll above the favourite lamps, under a small Snabbval badge.
