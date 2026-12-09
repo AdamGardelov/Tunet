@@ -12,6 +12,7 @@ export function renderNordpoolCard(cardId, dragProps, getControls, cardStyle, se
     saveCardSetting,
     setShowNordpoolModal,
     t,
+    conn,
   } = ctx;
   const settings = getSettings(cardSettings, settingsKey, cardId);
   const entity = entities[settings.nordpoolId];
@@ -41,6 +42,7 @@ export function renderNordpoolCard(cardId, dragProps, getControls, cardStyle, se
       settings={settings}
       saveCardSetting={saveCardSetting}
       t={t}
+      conn={conn}
     />
   );
 }

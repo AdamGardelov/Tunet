@@ -102,9 +102,7 @@ export function ModalEntitySlice({ core, modals, cardConfig, entityHelpers, reso
                 show={true}
                 onClose={() => setShowNordpoolModal(null)}
                 entity={data.entity}
-                fullPriceData={data.fullPriceData}
-                currentPriceIndex={data.currentPriceIndex}
-                priceStats={data.priceStats}
+                conn={conn}
                 name={data.name}
                 t={t}
                 language={language}
@@ -467,9 +465,7 @@ export function ModalEntitySlice({ core, modals, cardConfig, entityHelpers, reso
       {showCameraModal &&
         (() => {
           const cameraTarget =
-            typeof showCameraModal === 'string'
-              ? { cardId: showCameraModal }
-              : showCameraModal;
+            typeof showCameraModal === 'string' ? { cardId: showCameraModal } : showCameraModal;
           const cameraCardId = cameraTarget.cardId || null;
           const cameraSettingsKey = cameraCardId ? getCardSettingsKey(cameraCardId) : null;
           const cameraSettings =
