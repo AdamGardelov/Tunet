@@ -28,6 +28,7 @@ const sv = {
   'lights.on': 'Tänd',
   'lights.off': 'Släckt',
   'lights.noResponse': 'Svarar inte',
+  'lights.quickPicks': 'Snabbval',
 };
 const t = (key) => sv[key] || key;
 
@@ -236,5 +237,52 @@ describe('FavoriteLightsCard', () => {
     expect(
       screen.getByText('Stjärnmärk lampor på lampfliken så hamnar de här')
     ).toBeInTheDocument();
+  });
+});
+
+describe('quick picks', () => {
+  const routines = [
+    { entityId: 'script.morgon', name: 'Morgon', subtitle: 'Tänd upp hemmet', icon: 'sun' },
+    { entityId: 'light.not_a_routine', name: 'Nope' },
+  ];
+
+  it('shows routines under a Snabbval badge and runs them', () => {
+    const callService = vi.fn().mockResolvedValue(undefined);
+    render(
+      <FavoriteLightsCard
+        cardId="favorite_lights"
+        settings={{ routines, entityIds: ['light.candle'] }}
+        entities={{ ...entities, 'script.morgon': { state: 'off', attributes: {} } }}
+        callService={callService}
+        t={t}
+      />
+    );
+    expect(screen.getByText('Snabbval')).toBeInTheDocument();
+    expect(screen.getAllByTestId('quick-routine-tile')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Morgon: Tänd upp hemmet' }));
+    expect(callService).toHaveBeenCalledWith('script', 'turn_on', {
+      entity_id: 'script.morgon',
+    });
+  });
+
+  it('has no badge without routines', () => {
+    render(
+      <FavoriteLightsCard
+        cardId="favorite_lights"
+        entityIds={['light.candle']}
+        entities={entities}
+        callService={vi.fn()}
+        t={t}
+      />
+    );
+    expect(screen.queryByText('Snabbval')).toBeNull();
+  });
+
+  it('keeps the card on the home page when the last star goes', () => {
+    const pages = makePages([FAVORITE_LIGHTS_CARD_ID, 'car'], {
+      [FAVORITE_LIGHTS_SETTINGS_KEY]: { entityIds: ['light.candle'], routines },
+    });
+    toggleFavoriteLight(pages, 'light.candle');
+    expect(pages.pagesConfig.home).toContain(FAVORITE_LIGHTS_CARD_ID);
   });
 });

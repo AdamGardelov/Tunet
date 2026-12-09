@@ -1651,6 +1651,7 @@
   "lights.favoriteOn": "Se muestra en inicio",
   "lights.favoriteOff": "Mostrar en inicio",
   "lights.favoritesEmpty": "Marca lámparas con una estrella en la pestaña de luces para verlas aquí",
+  "lights.quickPicks": "Accesos rápidos",
   "lights.swipeHint": "Desliza hacia los lados para cambiar el brillo",
   "homeTasks.title": "Pendientes en casa",
   "homeTasks.battery": "Cambiar la pila de {name}",
