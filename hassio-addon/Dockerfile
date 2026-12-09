@@ -5,7 +5,7 @@ ARG BUILD_VERSION
 FROM node:26-alpine AS builder
 RUN apk add --no-cache git python3 make g++ \
  && set -eux \
- && SOURCE_COMMIT="d82ffecd7bbf7f1c9202f08317f0871ebb847ebf" \
+ && SOURCE_COMMIT="aa2f10ba7eb8cd4dd0836ef00db7228cdf87ba41" \
  && git init /src \
  && git -C /src remote add origin https://github.com/AdamGardelov/Tunet.git \
  && git -C /src fetch --depth=1 origin "${SOURCE_COMMIT}" \

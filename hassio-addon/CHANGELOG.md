@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.123
+
+- The cat card goes back to its usual height once the litter box is emptied.
+
 ## 1.23.0-adam.122
 
 - The litter box reminder gets its own row in the cat card, with a clear Tömd button.
