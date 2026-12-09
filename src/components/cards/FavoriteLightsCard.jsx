@@ -13,7 +13,7 @@ import {
 import { getLightColor } from '../../utils/lightColor';
 import { isLightDimmable, isLightUnavailable, stripRoomPrefix } from '../../utils/lightRooms';
 import { useOptionalHaUserId } from '../../contexts/HomeAssistantContext';
-import { favoriteLightIdsFor, quickRoutinesOf } from '../../utils/favoriteLights';
+import { favoriteLightIdsFor, isRoutineShownAt, quickRoutinesOf } from '../../utils/favoriteLights';
 import { lampIcon } from '../../utils/lampIcon';
 
 /** The Hue room of each lamp, shown next to its state ("Hall · 20 %"). */
@@ -303,8 +303,19 @@ function FavoriteLightsCard({
   const entityIds = givenIds || favoriteLightIdsFor(settings, haUserId);
   const ids = entityIds.filter((id) => editMode || entities?.[id]);
   const rooms = hueRoomNames(entities, ids);
-  // Quick picks ("Morgon", "Kväll"): shared by everyone, shown above the lamps.
-  const routines = quickRoutinesOf(settings);
+  // Quick picks ("Morgon", "Kväll"): shared by everyone, shown above the lamps,
+  // each only in its own hours so the morning one can't be hit at night.
+  const allRoutines = quickRoutinesOf(settings);
+  const [now, setNow] = useState(() => new Date());
+  const hasHours = allRoutines.some((routine) => routine.from && routine.until);
+  useEffect(() => {
+    if (!hasHours) return undefined;
+    const timer = setInterval(() => setNow(new Date()), 60 * 1000);
+    return () => clearInterval(timer);
+  }, [hasHours]);
+  const routines = editMode
+    ? allRoutines
+    : allRoutines.filter((routine) => isRoutineShownAt(routine, now));
 
   return (
     <div
