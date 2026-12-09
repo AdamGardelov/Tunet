@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.124
+
+- Quick picks: routines such as Morgon and Kväll above the favourite lamps, under a small Snabbval badge.
+
 ## 1.23.0-adam.123
 
 - The cat card goes back to its usual height once the litter box is emptied.
