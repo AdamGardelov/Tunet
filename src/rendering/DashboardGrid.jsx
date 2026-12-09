@@ -323,7 +323,9 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
               gridRowEnd: `span ${forcedSpan}`,
               gridColumnEnd: colSpan > 1 ? `span ${colSpan}` : undefined,
               height: autoHeight || growsFromBase ? undefined : `${cardHeight}px`,
-              ...(growsFromBase ? { minHeight: `${cardHeight}px`, display: 'grid' } : {}),
+              // Fixed height would clip it, a percentage height can stick in
+              // Safari: the card itself keeps this as its minimum instead.
+              ...(growsFromBase ? { height: 'auto', '--card-base-height': `${cardHeight}px` } : {}),
             }}
           >
             {heading && !isSpacerCard && (
