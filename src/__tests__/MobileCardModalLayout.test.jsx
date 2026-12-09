@@ -90,4 +90,35 @@ describe('mobile card modal layout', () => {
       'lg:grid-cols-2'
     );
   });
+
+  it('offers the Norwegian subsidy only for Norwegian prices', () => {
+    const props = {
+      show: true,
+      onClose: vi.fn(),
+      name: 'Elpris',
+      t,
+      language: 'sv',
+      saveCardSetting: vi.fn(),
+      cardId: 'nordpool_card_1',
+      settings: {},
+    };
+    const { unmount } = render(
+      <NordpoolModal
+        {...props}
+        entity={{
+          entity_id: 'sensor.nord_pool_se3_aktuellt_pris',
+          attributes: { unit_of_measurement: 'SEK/kWh' },
+        }}
+      />
+    );
+    expect(screen.queryByText('nordpool.withoutSupport')).toBeNull();
+    unmount();
+    render(
+      <NordpoolModal
+        {...props}
+        entity={{ entity_id: 'sensor.nordpool_kwh_no1_nok', attributes: { currency: 'NOK' } }}
+      />
+    );
+    expect(screen.getByText('nordpool.withoutSupport')).toBeInTheDocument();
+  });
 });

@@ -167,3 +167,18 @@ export function cheapestWindow(prices, hours, { now = new Date(), from, until } 
   }
   return best && { ...best, startsNow: best.start.getTime() === nowTime };
 }
+
+/**
+ * True for prices in a Norwegian area, the only place the electricity
+ * subsidy (strømstøtte) in the popup applies.
+ */
+export function isNorwegianPrice(entity) {
+  const attrs = entity?.attributes || {};
+  const unit = String(attrs.unit_of_measurement || attrs.unit || '');
+  return (
+    attrs.currency === 'NOK' ||
+    /^NOK\b/i.test(unit) ||
+    /^NO\d$/i.test(String(attrs.region || attrs.area || '')) ||
+    /_no[1-5](_|$)/i.test(String(entity?.entity_id || ''))
+  );
+}

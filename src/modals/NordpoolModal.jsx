@@ -4,6 +4,7 @@ import InteractivePowerGraph from '../components/charts/InteractivePowerGraph';
 import { useHomeAssistantMeta } from '../contexts';
 import AccessibleModalShell from '../components/ui/AccessibleModalShell';
 import useNordpoolPrices from '../hooks/useNordpoolPrices';
+import { isNorwegianPrice } from '../utils/nordpoolPrices';
 
 /**
  * NordpoolModal - Modal for displaying Nordpool price information and graph
@@ -35,7 +36,10 @@ export default function NordpoolModal({
   const { haConfig } = useHomeAssistantMeta();
   const translate = t || ((key) => key);
   const currency = settings?.currency || haConfig?.currency || 'kr';
-  const [showWithSupport, setShowWithSupport] = useState(settings?.showWithSupport ?? false);
+  const [supportToggle, setShowWithSupport] = useState(settings?.showWithSupport ?? false);
+  // The subsidy is Norwegian; elsewhere the toggle is left out.
+  const supportApplies = isNorwegianPrice(entity);
+  const showWithSupport = supportApplies && supportToggle;
   const modalTitleId = 'nordpool-modal-title';
   const { fullPriceData, currentPriceIndex, priceStats } = useNordpoolPrices(entity, conn);
 
@@ -91,26 +95,28 @@ export default function NordpoolModal({
       {() => (
         <>
           <div className="absolute top-4 right-4 z-20 flex gap-2 sm:top-6 sm:right-6 sm:gap-3 md:top-10 md:right-10">
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                const newValue = !showWithSupport;
-                setShowWithSupport(newValue);
-                if (saveCardSetting && cardId) {
-                  saveCardSetting(cardId, 'showWithSupport', newValue);
-                }
-              }}
-              className={`flex h-9 items-center gap-2 rounded-full border px-4 shadow-lg backdrop-blur-md transition-all ${showWithSupport ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)] hover:opacity-90' : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]'}`}
-            >
-              {showWithSupport ? (
-                <ToggleRight className="h-4 w-4" />
-              ) : (
-                <ToggleLeft className="h-4 w-4" />
-              )}
-              <span className="hidden text-[10px] font-bold tracking-widest uppercase sm:inline">
-                {showWithSupport ? t('nordpool.withSupport') : t('nordpool.withoutSupport')}
-              </span>
-            </button>
+            {supportApplies && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const newValue = !supportToggle;
+                  setShowWithSupport(newValue);
+                  if (saveCardSetting && cardId) {
+                    saveCardSetting(cardId, 'showWithSupport', newValue);
+                  }
+                }}
+                className={`flex h-9 items-center gap-2 rounded-full border px-4 shadow-lg backdrop-blur-md transition-all ${showWithSupport ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-fg)] hover:opacity-90' : 'border-[var(--glass-border)] bg-[var(--glass-bg)] text-[var(--text-secondary)] hover:bg-[var(--glass-bg-hover)] hover:text-[var(--text-primary)]'}`}
+              >
+                {showWithSupport ? (
+                  <ToggleRight className="h-4 w-4" />
+                ) : (
+                  <ToggleLeft className="h-4 w-4" />
+                )}
+                <span className="hidden text-[10px] font-bold tracking-widest uppercase sm:inline">
+                  {showWithSupport ? t('nordpool.withSupport') : t('nordpool.withoutSupport')}
+                </span>
+              </button>
+            )}
             <button
               onClick={onClose}
               className="modal-close"
