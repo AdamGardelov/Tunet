@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.128
+
+- The electricity price popup shows the Norwegian subsidy toggle only for Norwegian prices.
+
 ## 1.23.0-adam.127
 
 - The electricity price card suggests the cheapest time to run the dishwasher and the washing machine.
