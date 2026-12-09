@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.127
+
+- The electricity price card suggests the cheapest time to run the dishwasher and the washing machine.
+
 ## 1.23.0-adam.126
 
 - The electricity price card works with the Nord Pool integration built into Home Assistant, with quarter-hour prices.
