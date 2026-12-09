@@ -108,3 +108,62 @@ export function nordpoolSourceOf(registryEntry, entity) {
   if (!area || !registryEntry.config_entry_id) return null;
   return { configEntryId: registryEntry.config_entry_id, area, currency };
 }
+
+const minutesOfDay = (date) => date.getHours() * 60 + date.getMinutes();
+const parseClock = (value) => {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || ''));
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+};
+
+/** True when `date` starts inside from–until ("HH:MM"; until is exclusive and may pass midnight). */
+export function startsWithinHours(date, from, until) {
+  const start = parseClock(from);
+  const end = parseClock(until);
+  if (start === null || end === null) return true;
+  const minute = minutesOfDay(date);
+  return start <= end ? minute >= start && minute < end : minute >= start || minute < end;
+}
+
+/** Time-weighted average price over [start, end), or null if a part has no price. */
+function averageOver(prices, startTime, endTime) {
+  let covered = 0;
+  let sum = 0;
+  for (const price of prices) {
+    const from = Math.max(startTime, new Date(price.start).getTime());
+    const to = Math.min(endTime, new Date(price.end).getTime());
+    if (to > from) {
+      covered += to - from;
+      sum += price.value * (to - from);
+    }
+  }
+  return covered >= endTime - startTime - 1000 ? sum / covered : null;
+}
+
+/**
+ * The cheapest time to run something for `hours`, starting now or at a later
+ * price change, within the prices that are known.
+ *
+ * @param {Array<{ start: string, end: string, value: number }>} prices
+ * @param {number} hours
+ * @param {{ now?: Date, from?: string, until?: string }} [options]
+ * @returns {{ start: Date, end: Date, avg: number, startsNow: boolean } | null}
+ */
+export function cheapestWindow(prices, hours, { now = new Date(), from, until } = {}) {
+  const length = Number(hours) * 3600 * 1000;
+  if (!prices.length || !(length > 0)) return null;
+  const nowTime = now.getTime();
+  const starts = [
+    nowTime,
+    ...prices.map((price) => new Date(price.start).getTime()).filter((time) => time > nowTime),
+  ];
+  let best = null;
+  for (const startTime of starts) {
+    if (!startsWithinHours(new Date(startTime), from, until)) continue;
+    const avg = averageOver(prices, startTime, startTime + length);
+    if (avg === null) continue;
+    if (!best || avg < best.avg - 1e-9) {
+      best = { start: new Date(startTime), end: new Date(startTime + length), avg };
+    }
+  }
+  return best && { ...best, startsNow: best.start.getTime() === nowTime };
+}

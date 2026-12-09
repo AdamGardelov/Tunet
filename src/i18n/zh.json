@@ -1527,5 +1527,8 @@
   "quickControls.run": "运行",
   "airing.turnOnLabel": "开启通风",
   "airing.turnOffLabel": "关闭通风",
-  "airing.showInHeader": "显示通风按钮"
+  "airing.showInHeader": "显示通风按钮",
+  "nordpool.run.now": "现在",
+  "nordpool.run.tomorrow": "明天",
+  "nordpool.run.tonight": "今晚"
 }

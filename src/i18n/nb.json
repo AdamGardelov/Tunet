@@ -1690,5 +1690,8 @@
   "lights.notOnMap": "Ikke på kartet",
   "lights.removeFromMap": "Fjern fra kartet",
   "lights.mapLamp": "{name}, {state}",
-  "lights.mapLabel": "Kart over lampene"
+  "lights.mapLabel": "Kart over lampene",
+  "nordpool.run.now": "Nå",
+  "nordpool.run.tomorrow": "i morgen",
+  "nordpool.run.tonight": "i natt"
 }

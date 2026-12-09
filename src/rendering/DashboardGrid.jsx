@@ -310,7 +310,11 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
           id.startsWith('favorite_lights') ||
           id.startsWith('home_tasks');
         // The cat card keeps its usual height but may grow (litter box row).
-        const growsFromBase = id.startsWith('medication_card_');
+        const growsFromBase =
+          id.startsWith('medication_card_') ||
+          (id.startsWith('nordpool_card_') &&
+            Array.isArray(settings?.runSuggestions) &&
+            settings.runSuggestions.length > 0);
 
         return (
           <div
