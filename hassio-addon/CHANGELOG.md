@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.131
+
+- The electricity price card shows how many hours to delay the dishwasher, washing machine and dryer so they run at the cheapest time.
+
 ## 1.23.0-adam.130
 
 - On the phone the electricity price card stays right under the cat card.
