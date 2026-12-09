@@ -44,7 +44,13 @@ function RunSuggestions({ items, prices, decimals, currency, translate, dense, e
   const rows = items
     .map((item) => ({
       item,
-      window: cheapestWindow(prices, item.hours, { now, from: item.from, until: item.until }),
+      window: cheapestWindow(prices, item.hours, {
+        now,
+        from: item.from,
+        until: item.until,
+        step: item.step,
+        maxDelay: item.maxDelay,
+      }),
     }))
     .filter((row) => row.window);
   if (!rows.length) return null;
@@ -59,12 +65,33 @@ function RunSuggestions({ items, prices, decimals, currency, translate, dense, e
             style={{ backgroundColor: 'var(--glass-bg)', borderColor: 'var(--glass-border)' }}
           >
             <RowIcon className="h-4 w-4 shrink-0 text-amber-400" style={{ strokeWidth: 1.75 }} />
-            <span className="text-sm font-semibold text-[var(--text-primary)]">{item.name}</span>
-            <span
-              className={`min-w-0 flex-1 truncate text-sm tabular-nums ${window.startsNow ? 'font-semibold text-[var(--status-success-fg)]' : 'text-[var(--text-secondary)]'}`}
-            >
-              {describeWindow(window, now, translate)}
+            <span className="w-12 shrink-0 truncate text-sm font-semibold text-[var(--text-primary)]">
+              {item.name}
             </span>
+            {Number(item.step) > 0 ? (
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span
+                  className={`truncate text-sm font-semibold tabular-nums ${window.startsNow ? 'text-[var(--status-success-fg)]' : 'text-[var(--text-primary)]'}`}
+                  data-testid="nordpool-run-delay"
+                >
+                  {window.startsNow
+                    ? translate('nordpool.run.startNow')
+                    : translate('nordpool.run.delay').replace(
+                        '{hours}',
+                        window.delayHours.toLocaleString(undefined, { maximumFractionDigits: 1 })
+                      )}
+                </span>
+                <span className="truncate text-xs text-[var(--text-muted)] tabular-nums">
+                  {describeWindow(window, now, translate)}
+                </span>
+              </span>
+            ) : (
+              <span
+                className={`min-w-0 flex-1 truncate text-sm tabular-nums ${window.startsNow ? 'font-semibold text-[var(--status-success-fg)]' : 'text-[var(--text-secondary)]'}`}
+              >
+                {describeWindow(window, now, translate)}
+              </span>
+            )}
             {(() => {
               const cost = runCost(item, window, extraPerKwh);
               return cost === null ? (

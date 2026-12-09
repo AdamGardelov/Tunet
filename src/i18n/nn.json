@@ -1693,5 +1693,7 @@
   "lights.mapLabel": "Kart over lampene",
   "nordpool.run.now": "No",
   "nordpool.run.tomorrow": "i morgon",
-  "nordpool.run.tonight": "i natt"
+  "nordpool.run.tonight": "i natt",
+  "nordpool.run.delay": "Utset {hours} t",
+  "nordpool.run.startNow": "Start no"
 }

@@ -204,4 +204,39 @@ describe('nordpool prices', () => {
     expect(runCost({ kwh: 0.8 }, window, 0.8)).toBeCloseTo(1.6);
     expect(runCost({}, window)).toBeNull();
   });
+
+  it('picks a delay the machine can be set to', () => {
+    const prices = hourly([5, 5, 5, 1, 1, 5, 5, 5]);
+    const now = new Date(2026, 11, 9, 0, 20);
+    const best = cheapestWindow(prices, 2, { now, step: 1 });
+    expect(best.delayHours).toBe(3);
+    expect(best.start).toEqual(new Date(2026, 11, 9, 3, 20));
+    const half = cheapestWindow(prices, 2, { now, step: 0.5 });
+    expect(half.delayHours).toBe(2.5);
+    expect(half.avg).toBeCloseTo(4 / 3);
+    expect(cheapestWindow(prices, 2, { now, step: 1, maxDelay: 1 }).delayHours).toBe(1);
+  });
+
+  it('shows the delay to set on the machine', () => {
+    const now = new Date();
+    const start = new Date(now);
+    start.setMinutes(0, 0, 0);
+    const prices = Array.from({ length: 30 }, (_, i) => {
+      const from = new Date(start.getTime() + i * 3600000);
+      return {
+        start: from.toISOString(),
+        end: new Date(from.getTime() + 3600000).toISOString(),
+        value: i >= 6 && i < 12 ? 0.5 : 2,
+      };
+    });
+    render(
+      <GenericNordpoolCard
+        cardId="nordpool_card_3"
+        entity={{ entity_id: 'sensor.nordpool_x', state: '2', attributes: { raw_today: prices } }}
+        settings={{ runSuggestions: [{ id: 'disk', name: 'Disk', hours: 4, step: 1 }] }}
+        t={(key) => ({ 'nordpool.run.delay': 'Fördröj {hours} h' })[key] || key}
+      />
+    );
+    expect(screen.getByTestId('nordpool-run-delay').textContent).toBe('Fördröj 6 h');
+  });
 });

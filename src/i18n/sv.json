@@ -1693,5 +1693,7 @@
   "lights.mapLabel": "Karta över lamporna",
   "nordpool.run.now": "Nu",
   "nordpool.run.tomorrow": "i morgon",
-  "nordpool.run.tonight": "i natt"
+  "nordpool.run.tonight": "i natt",
+  "nordpool.run.delay": "Fördröj {hours} h",
+  "nordpool.run.startNow": "Starta nu"
 }
