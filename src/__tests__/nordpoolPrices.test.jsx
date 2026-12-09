@@ -12,7 +12,8 @@ import {
 
 vi.mock('../contexts', () => ({ useHomeAssistantMeta: () => ({ haConfig: {} }) }));
 
-const { default: GenericNordpoolCard } = await import('../components/cards/GenericNordpoolCard');
+const { default: GenericNordpoolCard, runCost } =
+  await import('../components/cards/GenericNordpoolCard');
 
 const quarter = (iso, price) => {
   const start = new Date(iso);
@@ -195,5 +196,12 @@ describe('nordpool prices', () => {
       `${clock(runStart)}–${clock(new Date(runStart.getTime() + 4 * 3600000))}`
     );
     expect(row.textContent).toContain('0.50 kr');
+  });
+
+  it('prices a run from its energy, with any fixed extra per kWh', () => {
+    const window = { avg: 1.2 };
+    expect(runCost({ kwh: 0.8 }, window)).toBeCloseTo(0.96);
+    expect(runCost({ kwh: 0.8 }, window, 0.8)).toBeCloseTo(1.6);
+    expect(runCost({}, window)).toBeNull();
   });
 });
