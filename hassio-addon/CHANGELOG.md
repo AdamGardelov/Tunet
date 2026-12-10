@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.144
+
+- On the lamp map a dragged lamp can reach the rooms at the map's edge; the finger may go past it.
+
 ## 1.23.0-adam.143
 
 - The lamp map can show windows and doors in the walls; a door shows which way it opens.
