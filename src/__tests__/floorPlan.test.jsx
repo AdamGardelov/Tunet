@@ -26,6 +26,7 @@ vi.mock('../services/haClient', () => ({
 const t = (key) =>
   ({
     'lights.viewList': 'Lista',
+    'light.warmthPreset.warm': 'Varm',
     'lights.viewMap': 'Karta',
     'lights.mapLamp': '{name}, {state}',
     'lights.on': 'Tänd',
@@ -229,7 +230,11 @@ describe('LightsPage map view', () => {
     getEntityRegistry.mockResolvedValue([]);
   });
 
-  const renderPage = (saveCardSetting = vi.fn(), callService = vi.fn().mockResolvedValue()) => {
+  const renderPage = (
+    saveCardSetting = vi.fn(),
+    callService = vi.fn().mockResolvedValue(),
+    states = entities()
+  ) => {
     const pages = {
       cardSettings: { [FLOOR_PLAN_SETTINGS_KEY]: { plan } },
       saveCardSetting,
@@ -237,7 +242,7 @@ describe('LightsPage map view', () => {
       persistConfig: vi.fn(),
     };
     pagesRef.current = pages;
-    render(<LightsPage entities={entities()} callService={callService} conn={{}} t={t} />);
+    render(<LightsPage entities={states} callService={callService} conn={{}} t={t} />);
     return { saveCardSetting, callService };
   };
 
@@ -298,6 +303,35 @@ describe('LightsPage map view', () => {
     fireEvent.click(room);
     fireEvent.click(screen.getByTestId('floor-plan'));
     expect(screen.queryByTestId('light-room')).toBeNull();
+  });
+
+  it('offers warmth for picked lamps that can change tone', () => {
+    localStorage.setItem('tunet_lights_view', 'map');
+    const states = entities();
+    states['light.tak'].attributes.supported_color_modes = ['color_temp'];
+    const { callService } = renderPage(undefined, undefined, states);
+
+    // The bed lamp only dims: no warmth to offer.
+    fireEvent.click(screen.getByRole('button', { name: 'Säng, Tänd' }));
+    expect(screen.queryByRole('button', { name: 'Varm' })).toBeNull();
+
+    // With the ceiling lamp picked too, the tone goes to the lamp that can take it.
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, Släckt' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Varm' }));
+    expect(callService).toHaveBeenCalledWith('light', 'turn_on', {
+      entity_id: ['light.tak'],
+      color_temp_kelvin: 2700,
+    });
+    callService.mockClear();
+
+    // A picked room sets the tone for the whole room.
+    fireEvent.pointerDown(document.body);
+    fireEvent.click(screen.getByRole('button', { name: 'Sovrum, 1 av 2 tända' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Varm' }));
+    expect(callService).toHaveBeenCalledWith('light', 'turn_on', {
+      entity_id: 'light.sovrum_sovrum',
+      color_temp_kelvin: 2700,
+    });
   });
 
   it('lets a lit lamp light up its own room only', () => {

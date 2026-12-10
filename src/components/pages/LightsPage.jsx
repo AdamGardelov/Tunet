@@ -651,7 +651,8 @@ function LightsPage({ entities, callService, conn, t }) {
     };
     const summary = summarizeLightRoom(picked);
     const target = lightRoomTarget(picked);
-    return (
+    return withTones(
+      picked,
       <RoomCard
         room={picked}
         summary={summary}
@@ -669,6 +670,23 @@ function LightsPage({ entities, callService, conn, t }) {
       />
     );
   };
+
+  // Under a map card: the same warmth presets as the room view, when any lamp can change tone.
+  const withTones = (room, card) =>
+    summarizeLightRoom(room).supportsWarmth ? (
+      <div className="space-y-2.5">
+        {card}
+        <RoomTones room={room} onTone={(kelvin) => setRoomTone(room, kelvin)} t={t} />
+      </div>
+    ) : (
+      card
+    );
+
+  const renderMapLamp = (lamp) =>
+    withTones(
+      { id: `map-${lamp.entity.entity_id}`, groupId: null, name: lamp.name, lights: [lamp] },
+      renderLampRow(lamp)
+    );
 
   const renderRoomCard = (room, { canOpen }) => {
     const summary = summaries.get(room.id);
@@ -756,8 +774,8 @@ function LightsPage({ entities, callService, conn, t }) {
           floorPlan={floorPlan}
           rooms={rooms}
           summaries={summaries}
-          renderLamp={renderLampRow}
-          renderRoom={(room) => renderRoomCard(room, { canOpen: true })}
+          renderLamp={renderMapLamp}
+          renderRoom={(room) => withTones(room, renderRoomCard(room, { canOpen: true }))}
           renderLamps={renderLampsCard}
           onMoveLamp={moveLamp}
           onRemoveLamp={removeLamp}
