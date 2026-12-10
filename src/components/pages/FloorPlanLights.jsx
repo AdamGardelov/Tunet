@@ -6,6 +6,7 @@ import {
   distanceToOutline,
   keepInsideRoom,
   furnitureOf,
+  openingsOf,
   lightRoomFor,
   placeLamps,
   pointInPolygon,
@@ -19,6 +20,20 @@ import { LIGHT_INK } from '../ui/lightSurface';
 import { lampIcon } from '../../utils/lampIcon';
 
 const INK = LIGHT_INK;
+
+/**
+ * A door seen from above: the open leaf, hinged at `from`, and its swing back
+ * to `to`. `side` (1 or -1) says which side of the wall it opens into.
+ * @param {{ from: number[], to: number[], side?: number }} door
+ */
+const doorPath = ({ from, to, side = 1 }) => {
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]];
+  const r = Math.hypot(dx, dy);
+  const leaf = [from[0] - side * dy, from[1] + side * dx];
+  // Clockwise on screen when the turn from the leaf to the wall is.
+  const sweep = (leaf[0] - from[0]) * dy - (leaf[1] - from[1]) * dx > 0 ? 1 : 0;
+  return `M${from[0]} ${from[1]}L${leaf[0]} ${leaf[1]}A${r} ${r} 0 0 ${sweep} ${to[0]} ${to[1]}`;
+};
 
 const fill = (template, values) =>
   Object.entries(values).reduce(
@@ -596,6 +611,41 @@ export default function FloorPlanLights({
                 pointerEvents="none"
               />
             ))}
+          {openingsOf(plan).length > 0 && (
+            <g
+              data-testid="floor-plan-openings"
+              pointerEvents="none"
+              fill="none"
+              strokeLinecap="round"
+            >
+              {openingsOf(plan).map((opening, index) =>
+                opening.kind === 'window' ? (
+                  <line
+                    key={index}
+                    data-kind="window"
+                    x1={opening.from[0]}
+                    y1={opening.from[1]}
+                    x2={opening.to[0]}
+                    y2={opening.to[1]}
+                    stroke="rgb(186, 214, 255)"
+                    strokeOpacity={0.7}
+                    strokeWidth={3}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ) : (
+                  <path
+                    key={index}
+                    data-kind="door"
+                    d={doorPath(opening)}
+                    stroke="var(--text-secondary)"
+                    strokeOpacity={0.7}
+                    strokeWidth={1}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )
+              )}
+            </g>
+          )}
           {drag?.roomId &&
             (() => {
               const target = plan.rooms.find((room) => room.id === drag.roomId);
