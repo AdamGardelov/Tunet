@@ -125,6 +125,42 @@ describe('nordpool prices', () => {
     expect(call.service_data).toMatchObject({ config_entry: 'e1', areas: 'SE3', currency: 'SEK' });
   });
 
+  it('tries again when the first read fails', async () => {
+    const now = new Date();
+    now.setSeconds(0, 0);
+    const start = new Date(now);
+    start.setMinutes(Math.floor(now.getMinutes() / 15) * 15);
+    let down = true;
+    const conn = {
+      sendMessagePromise: vi.fn(async (msg) => {
+        if (down) throw new Error('reconnecting');
+        if (msg.type === 'config/entity_registry/get') {
+          return { platform: 'nordpool', unique_id: 'SE3-current_price', config_entry_id: 'e1' };
+        }
+        return { response: { SE3: [quarter(start.toISOString(), 1234)] } };
+      }),
+    };
+    render(
+      <GenericNordpoolCard
+        cardId="nordpool_card_1"
+        entity={{
+          entity_id: 'sensor.nord_pool_se3_aktuellt_pris',
+          state: '9.99',
+          attributes: { unit_of_measurement: 'SEK/kWh', friendly_name: 'Elpris' },
+        }}
+        conn={conn}
+        settings={{ currency: 'kr' }}
+        t={(key) => key}
+      />
+    );
+    await waitFor(() => expect(conn.sendMessagePromise).toHaveBeenCalled());
+    expect(screen.queryAllByText('1.23')).toHaveLength(0);
+    // Back in the app with the connection up: the prices come in.
+    down = false;
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => expect(screen.getAllByText('1.23').length).toBeGreaterThan(0));
+  });
+
   const hourly = (values, day = 9) =>
     values.map((value, hour) => {
       const start = new Date(2026, 11, day, hour);
