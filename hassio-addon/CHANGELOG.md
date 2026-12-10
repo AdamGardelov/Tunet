@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.135
+
+- A lamp dropped on a wall, or outside the house, sits right on the wall, so window lamps can be in the window.
+
 ## 1.23.0-adam.134
 
 - Moving a lamp on the map: it rides above your finger, the room it lands in lights up, and it never ends up on a wall.
