@@ -463,4 +463,23 @@ describe('LightsPage map view', () => {
     });
     expect(screen.queryByTestId('floor-plan-drop-room')).toBeNull();
   });
+
+  it('lets a dragged lamp reach the bottom rooms with the finger below the map', () => {
+    localStorage.setItem('tunet_lights_view', 'map');
+    const { saveCardSetting } = renderPage();
+    const map = screen.getByTestId('floor-plan');
+    map.getBoundingClientRect = () =>
+      /** @type {DOMRect} */ ({ left: 0, top: 0, width: 200, height: 100 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Flytta lampor' }));
+    const pin = screen
+      .getAllByTestId('floor-plan-lamp')
+      .find((el) => el.getAttribute('data-entity-id') === 'light.tak');
+    fireEvent.pointerDown(pin, { pointerId: 1, button: 0, clientX: 20, clientY: 20 });
+    fireEvent.pointerMove(pin, { pointerId: 1, clientX: 120, clientY: 120 });
+    // The finger is 20 px below the map: the lamp rides above it, low in the room.
+    fireEvent.pointerUp(pin, { pointerId: 1, clientX: 120, clientY: 120 });
+    const [[, , positions]] = saveCardSetting.mock.calls;
+    expect(positions['light.tak'][1]).toBeGreaterThan(300);
+  });
 });
