@@ -278,6 +278,11 @@ describe('LightsPage map view', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Säng, Tänd' }));
     fireEvent.click(screen.getByRole('button', { name: 'Avmarkera' }));
     expect(screen.queryByTestId('light-room')).toBeNull();
+    // A tap outside the map puts the pick away too.
+    fireEvent.click(screen.getByRole('button', { name: 'Säng, Tänd' }));
+    expect(screen.getByTestId('light-lamp')).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId('light-lamp')).toBeNull();
 
     // A tap on the room picks the room instead.
     const room = screen.getByRole('button', { name: 'Sovrum, 1 av 2 tända' });

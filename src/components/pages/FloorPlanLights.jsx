@@ -164,6 +164,7 @@ export default function FloorPlanLights({
   const [width, setWidth] = useState(0);
   const rootRef = useRef(null);
   const mapRef = useRef(null);
+  const controlsRef = useRef(null);
   const glowId = useId().replace(/:/g, '');
 
   useEffect(() => {
@@ -230,6 +231,22 @@ export default function FloorPlanLights({
       setSelected(null);
     }
   }, [selected, selectedLamp, selectedRoom, pickedLamps.length]);
+
+  // A tap anywhere outside the map and its controls puts the pick away.
+  const hasPick = Boolean(selected) && !moving;
+  useEffect(() => {
+    if (!hasPick) return undefined;
+    const onPointerDown = (event) => {
+      const target = event.target;
+      if (!(target instanceof window.Node) || !target.isConnected) return;
+      if (mapRef.current?.contains(target) || controlsRef.current?.contains(target)) return;
+      // Pop-ups (a confirm dialog, a menu) are not "outside".
+      if (target instanceof window.Element && target.closest('[role="dialog"], [role="menu"]')) return;
+      setSelected(null);
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [hasPick]);
 
   const selectLamp = (lamp) =>
     setSelected((current) =>
@@ -725,7 +742,7 @@ export default function FloorPlanLights({
         </section>
       )}
 
-      <div className="mt-4">
+      <div ref={controlsRef} className="mt-4">
         {moving ? (
           selectedIsPlaced && (
             <button
