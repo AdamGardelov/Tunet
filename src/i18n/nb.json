@@ -1686,7 +1686,7 @@
   "homeTasks.empty": "Ingenting å ordne akkurat nå",
   "lights.viewList": "Liste",
   "lights.viewMap": "Kart",
-  "lights.mapHint": "Trykk på et rom for å slå det på eller av. Hold inne for å velge lamper og lysstyrke.",
+  "lights.mapHint": "Trykk på en lampe for å slå den på eller av, eller på rommet for hele rommet. Hold inne for lysstyrke og mer.",
   "lights.moveLamps": "Flytt lamper",
   "lights.moveDone": "Ferdig",
   "lights.moveHint": "Dra lampene dit de står",

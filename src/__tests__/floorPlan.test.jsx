@@ -249,7 +249,10 @@ describe('LightsPage map view', () => {
       'light.bed',
       'light.tak',
     ]);
-    expect(dots.every((dot) => dot.tagName === 'SPAN')).toBe(true);
+    // A tap on a lamp switches that lamp alone.
+    fireEvent.click(screen.getByRole('button', { name: 'Tak, Släckt' }));
+    expect(callService).toHaveBeenCalledWith('light', 'toggle', { entity_id: 'light.tak' });
+    callService.mockClear();
 
     const room = screen.getByRole('button', { name: 'Sovrum, 1 av 2 tända' });
     expect(room.getAttribute('aria-pressed')).toBe('true');

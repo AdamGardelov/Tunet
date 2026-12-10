@@ -1686,7 +1686,7 @@
   "homeTasks.empty": "Gerade nichts zu erledigen",
   "lights.viewList": "Liste",
   "lights.viewMap": "Karte",
-  "lights.mapHint": "Tippe auf einen Raum, um ihn ein- oder auszuschalten. Halte ihn gedrückt für Lampen und Helligkeit.",
+  "lights.mapHint": "Tippe auf eine Lampe, um sie zu schalten, oder auf den Raum für den ganzen Raum. Gedrückt halten für Helligkeit und mehr.",
   "lights.moveLamps": "Lampen verschieben",
   "lights.moveDone": "Fertig",
   "lights.moveHint": "Ziehe die Lampen dorthin, wo sie stehen",

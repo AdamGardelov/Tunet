@@ -732,6 +732,7 @@ function LightsPage({ entities, callService, conn, t }) {
           onMoveLamp={moveLamp}
           onRemoveLamp={removeLamp}
           onToggleRoom={toggleRoom}
+          onToggleLamp={toggleLamp}
           toolbar={litCount > 0 ? turnOffAllButton : null}
           t={t}
         />
