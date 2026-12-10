@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.141
+
+- On the lamp map the picked lamp, lamps or room show warmth buttons (Mysig, Varm, Neutral, Dagsljus) when the lamps can change tone.
+
 ## 1.23.0-adam.140
 
 - On the lamp map a tap outside the map clears the picked lamps or room.
