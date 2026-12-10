@@ -59,6 +59,7 @@ export default function DashboardLayout(props) {
     pagesConfig,
     pageSettings = {},
     personStatus,
+    peopleCard = null,
     requestSettingsAccess,
     setAddCardTargetPage,
     setShowAddCardModal,
@@ -222,18 +223,27 @@ export default function DashboardLayout(props) {
       ? activePageLabel.charAt(0) + activePageLabel.slice(1).toLocaleLowerCase()
       : activePageLabel;
 
-  const personHeader = (
+  const headerPeople = pagesConfig.header || [];
+  // On the phone the people get one wide card under the title, and the round
+  // chips move up beside the menu. Arranging keeps the editable chips.
+  const showPeopleCard = Boolean(isMobile && !editMode && peopleCard && headerPeople.length > 0);
+  const hasStatusChips = Boolean(airingEntityId || childGuardEntityId || awayEntityId);
+  const statusChips = hasStatusChips && (
+    <div className={`flex items-center ${isMobile ? 'ml-auto gap-1.5' : 'gap-2'}`}>
+      {airingEntityId && <AiringChip {...airingProps} />}
+      {childGuardEntityId && <ChildGuardChip {...childGuardProps} />}
+      {awayEntityId && <AwayModeChip {...awayProps} />}
+    </div>
+  );
+
+  const personHeader = showPeopleCard ? (
+    peopleCard(headerPeople)
+  ) : (
     <div
       className={`flex min-w-0 flex-wrap items-center ${isMobile ? 'w-full justify-start gap-1.5 empty:hidden' : 'gap-2.5'}`}
     >
-      {(pagesConfig.header || []).map((id) => personStatus(id))}
-      {(airingEntityId || childGuardEntityId || awayEntityId) && (
-        <div className={`flex items-center ${isMobile ? 'ml-auto gap-1.5' : 'gap-2'}`}>
-          {airingEntityId && <AiringChip {...airingProps} />}
-          {childGuardEntityId && <ChildGuardChip {...childGuardProps} />}
-          {awayEntityId && <AwayModeChip {...awayProps} />}
-        </div>
-      )}
+      {headerPeople.map((id) => personStatus(id))}
+      {statusChips}
       {editMode && (
         <button
           onClick={() => {
@@ -252,7 +262,7 @@ export default function DashboardLayout(props) {
           <Plus className="h-3 w-3" /> {t('addCard.type.entity')}
         </button>
       )}
-      {(pagesConfig.header || []).length > 0 && !isMobile && (
+      {headerPeople.length > 0 && !isMobile && (
         <div className="mx-2 h-8 w-px bg-[var(--glass-border)]"></div>
       )}
     </div>
@@ -339,7 +349,8 @@ export default function DashboardLayout(props) {
                       )}
                     </div>
                     {!editMode && (
-                      <div className="flex h-11 shrink-0 items-center">
+                      <div className="flex h-11 shrink-0 items-center gap-1.5">
+                        {showPeopleCard && statusChips}
                         <SettingsMenuControl
                           setShowConfigModal={guardedSetShowConfigModal}
                           setConfigTab={setConfigTab}

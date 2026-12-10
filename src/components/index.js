@@ -15,6 +15,7 @@ export { default as LockCard } from './cards/LockCard';
 export { default as MissingEntityCard } from './cards/MissingEntityCard';
 export { MediaPlayerCard, MediaGroupCard } from './cards/MediaCards';
 export { default as PersonStatus } from './cards/PersonStatus';
+export { default as PeopleCard } from './cards/PeopleCard';
 export { default as RoomCard } from './cards/RoomCard';
 export { default as SensorCard } from './cards/SensorCard';
 export { default as SpacerCard } from './cards/SpacerCard';

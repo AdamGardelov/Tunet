@@ -1,11 +1,23 @@
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { en, nb, nn, sv, de, zh, fr, es, DEFAULT_LANGUAGE, normalizeLanguage } from './i18n';
+import {
+  en,
+  nb,
+  nn,
+  sv,
+  de,
+  zh,
+  fr,
+  es,
+  DEFAULT_LANGUAGE,
+  getLocaleForLanguage,
+  normalizeLanguage,
+} from './i18n';
 import { LayoutGrid } from './icons';
 
 import { DashboardLayout } from './layouts';
 
-import { PersonStatus } from './components';
+import { PeopleCard, PersonStatus } from './components';
 
 import {
   AppUiProvider,
@@ -419,6 +431,39 @@ export function AppContent({ showOnboarding, setShowOnboarding }) {
     ]
   );
 
+  // The phone shows the header's people as one wide card with where they are.
+  const peopleCard = useCallback(
+    (ids) => (
+      <PeopleCard
+        ids={ids}
+        entities={entities}
+        customNames={customNames}
+        customIcons={customIcons}
+        cardSettings={cardSettings}
+        getCardSettingsKey={getCardSettingsKey}
+        getEntityImageUrl={getEntityImageUrl}
+        getS={getS}
+        onOpenPerson={(pid) => setShowPersonModal(pid)}
+        now={now}
+        locale={getLocaleForLanguage(language)}
+        t={t}
+      />
+    ),
+    [
+      entities,
+      customNames,
+      customIcons,
+      cardSettings,
+      getCardSettingsKey,
+      getEntityImageUrl,
+      getS,
+      setShowPersonModal,
+      now,
+      language,
+      t,
+    ]
+  );
+
   usePopupTriggers({
     entities,
     entitiesLoaded,
@@ -810,6 +855,7 @@ export function AppContent({ showOnboarding, setShowOnboarding }) {
         pagesConfig={pagesConfig}
         pageSettings={pageSettings}
         personStatus={personStatus}
+        peopleCard={peopleCard}
         requestSettingsAccess={requestSettingsAccess}
         setAddCardTargetPage={setAddCardTargetPage}
         setShowAddCardModal={setShowAddCardModal}
