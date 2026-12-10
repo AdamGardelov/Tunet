@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.137
+
+- On the lamp map a tap on a lamp switches that lamp alone; a tap elsewhere in the room switches the whole room.
+
 ## 1.23.0-adam.136
 
 - On the phone the people card shows on the home page only.
