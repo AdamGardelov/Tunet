@@ -1686,7 +1686,7 @@
   "homeTasks.empty": "Nada pendiente ahora",
   "lights.viewList": "Lista",
   "lights.viewMap": "Mapa",
-  "lights.mapHint": "Toca una lámpara para encenderla o apagarla, o la habitación para toda la habitación. Mantén pulsado para el brillo y más.",
+  "lights.mapHint": "Toca una lámpara o una habitación para controlarla.",
   "lights.moveLamps": "Mover lámparas",
   "lights.moveDone": "Listo",
   "lights.moveHint": "Arrastra las lámparas a donde están",
