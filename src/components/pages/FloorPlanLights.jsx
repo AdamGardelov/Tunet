@@ -46,29 +46,48 @@ const HOLD_MS = 450;
 /** How far a lit lamp's light reaches, as a share of the plan's longer side. */
 const GLOW_REACH = 0.19;
 
-/** A lamp on the map when not moving lamps: a small dot, the room is the button. */
-function LampDot({ lamp, plan }) {
-  const { entity } = lamp;
+/**
+ * A lamp on the map when not moving lamps: a small dot with a finger-sized
+ * touch area. A tap on it switches that lamp alone; a tap elsewhere in the
+ * room switches the whole room.
+ */
+function LampDot({ lamp, plan, handlers, t }) {
+  const { entity, name } = lamp;
   const isUnavailable = isLightUnavailable(entity);
   const color = getLightColor(entity);
   const isLit = entity.state === 'on' && Boolean(color);
+  const state = isUnavailable ? t('lights.noResponse') : isLit ? t('lights.on') : t('lights.off');
   return (
-    <span
+    <button
+      type="button"
       data-testid="floor-plan-lamp"
       data-entity-id={entity.entity_id}
-      aria-hidden="true"
-      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-500"
+      aria-label={fill(t('lights.mapLamp'), { name, state })}
+      aria-pressed={isLit}
+      title={name}
+      {...handlers}
+      className="absolute flex h-[30px] w-[30px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--text-primary)]"
       style={{
         left: pct(lamp.x, plan.width),
         top: pct(lamp.y, plan.height),
-        width: isLit ? 9 : 8,
-        height: isLit ? 9 : 8,
-        backgroundColor: isLit ? `rgb(${color})` : 'transparent',
-        border: isLit ? 'none' : `1.5px ${isUnavailable ? 'dashed' : 'solid'} var(--text-muted)`,
-        boxShadow: isLit ? `0 0 10px 2px rgba(${color}, 0.6)` : undefined,
-        opacity: isUnavailable ? 0.4 : isLit ? 1 : 0.7,
+        WebkitTouchCallout: 'none',
       }}
-    />
+    >
+      <span
+        aria-hidden="true"
+        className="rounded-full transition-all duration-500"
+        style={{
+          width: 11,
+          height: 11,
+          backgroundColor: isLit ? `rgb(${color})` : 'var(--card-bg)',
+          border: isLit
+            ? 'none'
+            : `1.5px ${isUnavailable ? 'dashed' : 'solid'} var(--text-secondary)`,
+          boxShadow: isLit ? `0 0 10px 2px rgba(${color}, 0.6)` : undefined,
+          opacity: isUnavailable ? 0.4 : 1,
+        }}
+      />
+    </button>
   );
 }
 
@@ -131,6 +150,7 @@ export default function FloorPlanLights({
   onMoveLamp,
   onRemoveLamp,
   onToggleRoom,
+  onToggleLamp,
   toolbar = null,
   t,
 }) {
@@ -313,9 +333,15 @@ export default function FloorPlanLights({
     if (holdRef.current) holdRef.current.timer = null;
   };
   useEffect(() => cancelHold, []);
-  const roomHandlers = (lightRoom, summary) => {
+  const roomHandlers = (lightRoom, summary, tap = null) => {
     if (moving || !lightRoom) return {};
     const canSwitch = !summary?.isDead;
+    const switchIt =
+      tap ||
+      (() => {
+        if (canSwitch) onToggleRoom?.(lightRoom);
+        else openRoomControls(lightRoom);
+      });
     return {
       onPointerDown: (event) => {
         if (event.button !== undefined && event.button !== 0) return;
@@ -350,13 +376,12 @@ export default function FloorPlanLights({
         const held = holdRef.current?.held;
         holdRef.current = null;
         if (held) return;
-        if (canSwitch) onToggleRoom?.(lightRoom);
-        else openRoomControls(lightRoom);
+        switchIt();
       },
       onKeyDown: (event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
-        if (canSwitch) onToggleRoom?.(lightRoom);
+        switchIt();
       },
     };
   };
@@ -660,7 +685,24 @@ export default function FloorPlanLights({
         })}
 
         {!moving &&
-          placed.map((lamp) => <LampDot key={lamp.entity.entity_id} lamp={lamp} plan={plan} />)}
+          placed.map((lamp) => {
+            const lightRoom = rooms.find((room) => room.id === lamp.lightRoomId) || null;
+            // Holding a lamp opens its room's controls, like holding the room.
+            const handlers = roomHandlers(lightRoom, summaries.get(lamp.lightRoomId), () =>
+              isLightUnavailable(lamp.entity)
+                ? lightRoom && openRoomControls(lightRoom)
+                : onToggleLamp?.(lamp.entity.entity_id)
+            );
+            return (
+              <LampDot
+                key={lamp.entity.entity_id}
+                lamp={lamp}
+                plan={plan}
+                handlers={handlers}
+                t={t}
+              />
+            );
+          })}
 
         {moving &&
           placed.map((lamp) => (

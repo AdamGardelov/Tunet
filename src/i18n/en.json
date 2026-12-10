@@ -1686,7 +1686,7 @@
   "homeTasks.empty": "Nothing to sort out right now",
   "lights.viewList": "List",
   "lights.viewMap": "Map",
-  "lights.mapHint": "Tap a room to turn it on or off. Hold it to pick lamps and brightness.",
+  "lights.mapHint": "Tap a lamp to turn it on or off, or the room for the whole room. Hold for brightness and more.",
   "lights.moveLamps": "Move lamps",
   "lights.moveDone": "Done",
   "lights.moveHint": "Drag the lamps to where they stand",
