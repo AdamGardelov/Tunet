@@ -71,6 +71,66 @@ export function polygonBounds(points) {
   return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
 }
 
+/**
+ * The point on a room's outline closest to a point, and the edge it is on.
+ * @param {number[]} point @param {number[][]} points
+ */
+function closestOnOutline(point, points) {
+  const [x, y] = point;
+  let best = null;
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const length = dx * dx + dy * dy;
+    const t = length ? Math.min(Math.max(((x - a[0]) * dx + (y - a[1]) * dy) / length, 0), 1) : 0;
+    const c = [a[0] + t * dx, a[1] + t * dy];
+    const d = Math.hypot(x - c[0], y - c[1]);
+    if (!best || d < best.d) best = { c, d, dx, dy };
+  });
+  return best;
+}
+
+/**
+ * Where a lamp dropped at a point ends up: inside the room under it (or the
+ * nearest room), at least `margin` from its walls so it never sits on one.
+ * Returns null for a plan with no rooms.
+ * @param {number[]} point
+ * @param {{ id: string, points: number[][] }[]} rooms
+ * @param {number} margin
+ */
+export function keepInsideRoom(point, rooms, margin) {
+  if (!rooms?.length) return null;
+  let room = rooms.find((candidate) => pointInPolygon(point, candidate.points));
+  let p = point;
+  if (!room) {
+    let best = null;
+    rooms.forEach((candidate) => {
+      const hit = closestOnOutline(point, candidate.points);
+      if (!best || hit.d < best.d) best = { ...hit, room: candidate };
+    });
+    room = best.room;
+    p = best.c;
+  }
+  const { x0, y0, x1, y1 } = polygonBounds(room.points);
+  // A room too small for the full margin keeps its lamps in the middle.
+  const m = Math.min(margin, (x1 - x0) / 2 - 0.5, (y1 - y0) / 2 - 0.5);
+  for (let step = 0; step < 8; step += 1) {
+    const hit = closestOnOutline(p, room.points);
+    const inside = pointInPolygon(p, room.points);
+    if (inside && hit.d >= m - 1e-6) break;
+    // Push straight away from the nearest wall, into the room.
+    const length = Math.hypot(hit.dx, hit.dy) || 1;
+    let n = [-hit.dy / length, hit.dx / length];
+    if (!pointInPolygon([hit.c[0] + n[0] * 0.5, hit.c[1] + n[1] * 0.5], room.points)) {
+      n = [-n[0], -n[1]];
+    }
+    p = [hit.c[0] + n[0] * m, hit.c[1] + n[1] * m];
+  }
+  if (!pointInPolygon(p, room.points)) p = [(x0 + x1) / 2, (y0 + y1) / 2];
+  return { point: [Math.round(p[0]), Math.round(p[1])], roomId: room.id };
+}
+
 /** Ray casting. @param {number[]} point @param {number[][]} points */
 export function pointInPolygon([x, y], points) {
   let inside = false;

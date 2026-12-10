@@ -7,6 +7,7 @@ import {
   defaultLampSpots,
   layoutRoom,
   getFloorPlan,
+  keepInsideRoom,
   placeLamps,
   pointInPolygon,
   polygonPath,
@@ -145,6 +146,33 @@ describe('floor plan helpers', () => {
     }
   });
 
+  it('keeps a dropped lamp inside a room, clear of its walls', () => {
+    const rooms = plan.rooms;
+    // In the middle of a room: stays put.
+    expect(keepInsideRoom([250, 250], rooms, 40)).toEqual({ point: [250, 250], roomId: 'sovrum' });
+    // On the wall between two rooms: pushed into the room it is in.
+    expect(keepInsideRoom([495, 250], rooms, 40)).toEqual({ point: [460, 250], roomId: 'sovrum' });
+    // Outside the house: into the nearest room.
+    expect(keepInsideRoom([1100, 100], rooms, 40)).toEqual({ point: [960, 100], roomId: 'kok' });
+    // An L-shaped room: out of the notch, not into it.
+    const ell = [
+      {
+        id: 'hall',
+        points: [
+          [0, 0],
+          [300, 0],
+          [300, 100],
+          [100, 100],
+          [100, 300],
+          [0, 300],
+        ],
+      },
+    ];
+    const { point } = keepInsideRoom([110, 110], ell, 20);
+    expect(pointInPolygon(point, ell[0].points)).toBe(true);
+    expect(point[0] <= 80 || point[1] <= 80).toBe(true);
+  });
+
   it('places the lamps of mapped rooms and keeps the rest aside', () => {
     const { placed, unplaced } = placeLamps({ plan, positions: {}, removed: [] }, rooms());
     expect(placed.map((lamp) => lamp.entity.entity_id).sort()).toEqual(['light.bed', 'light.tak']);
@@ -276,7 +304,7 @@ describe('LightsPage map view', () => {
     });
   });
 
-  it('moves a placed lamp by dragging it', () => {
+  it('moves a placed lamp by dragging it, riding above the finger', () => {
     localStorage.setItem('tunet_lights_view', 'map');
     const { saveCardSetting } = renderPage();
     const map = screen.getByTestId('floor-plan');
@@ -288,12 +316,18 @@ describe('LightsPage map view', () => {
       .getAllByTestId('floor-plan-lamp')
       .find((el) => el.getAttribute('data-entity-id') === 'light.tak');
     fireEvent.pointerDown(pin, { pointerId: 1, button: 0, clientX: 20, clientY: 20 });
-    fireEvent.pointerMove(pin, { pointerId: 1, clientX: 100, clientY: 40 });
-    fireEvent.pointerUp(pin, { pointerId: 1, clientX: 120, clientY: 60 });
+    fireEvent.pointerMove(pin, { pointerId: 1, clientX: 100, clientY: 80 });
+    // While dragged, the room it will land in is marked and a line leads to the finger.
+    expect(screen.getByTestId('floor-plan-drop-room')).toBeTruthy();
+    expect(screen.getByTestId('floor-plan-drag-guide')).toBeTruthy();
+    fireEvent.pointerUp(pin, { pointerId: 1, clientX: 120, clientY: 90 });
     fireEvent.click(pin);
     expect(saveCardSetting).toHaveBeenCalledTimes(1);
+    // The finger was at (600, 450); the lamp rode 56 px (280 units) above it,
+    // and was nudged clear of the kitchen wall at 500.
     expect(saveCardSetting).toHaveBeenCalledWith(FLOOR_PLAN_SETTINGS_KEY, 'positions', {
-      'light.tak': [600, 300],
+      'light.tak': [605, 170],
     });
+    expect(screen.queryByTestId('floor-plan-drop-room')).toBeNull();
   });
 });
