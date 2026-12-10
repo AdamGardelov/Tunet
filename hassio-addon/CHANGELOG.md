@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.136
+
+- On the phone the people card shows on the home page only.
+
 ## 1.23.0-adam.135
 
 - A lamp dropped on a wall, or outside the house, sits right on the wall, so window lamps can be in the window.
