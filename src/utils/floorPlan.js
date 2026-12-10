@@ -11,6 +11,8 @@
  *                 outdoor?: true }],          // a balcony: dashed, see-through
  *       outlines?: [{ open: 'group', points }],  // walls around open-plan rooms
  *       furniture?: [{ d: 'M…' }],     // thin line drawings of furniture, SVG paths
+ *       openings?: [{ kind: 'window' | 'door', from: [x, y], to: [x, y],
+ *                     side?: 1 | -1 }],  // in the walls; a door hinges at `from`
  *       turn?: 'left' | 'right',       // which way to turn it on a phone
  *     },
  *     positions: { 'light.x': [x, y] },  // lamps moved by hand
@@ -306,6 +308,11 @@ export function turnPlan(plan) {
       ...outline,
       points: turn(outline.points),
     })),
+    openings: openingsOf(plan).map((opening) => ({
+      ...opening,
+      from: turnPoint(opening.from, plan),
+      to: turnPoint(opening.to, plan),
+    })),
     // Furniture paths may hold curves, so they turn as a whole instead of point by point.
     furnitureTransform:
       plan.turn === 'left'
@@ -313,6 +320,15 @@ export function turnPlan(plan) {
         : `matrix(0 1 -1 0 ${plan.height} 0)`,
   };
 }
+
+/** The plan's windows and doors that can be drawn. @param {any} plan */
+export const openingsOf = (plan) =>
+  Array.isArray(plan?.openings)
+    ? plan.openings.filter(
+        (opening) =>
+          ['window', 'door'].includes(opening?.kind) && isPoint(opening.from) && isPoint(opening.to)
+      )
+    : [];
 
 /** The plan's furniture drawings that can be drawn. @param {any} plan */
 export const furnitureOf = (plan) =>

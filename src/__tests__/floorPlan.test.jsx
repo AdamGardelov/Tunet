@@ -112,6 +112,10 @@ describe('floor plan helpers', () => {
     expect(turnPlan({ ...wide, turn: 'left' }).furnitureTransform).toBe('matrix(0 -1 1 0 0 1000)');
     // Turned right: (x, y) lands on (height - y, x).
     expect(turnPlan(wide).furnitureTransform).toBe('matrix(0 1 -1 0 500 0)');
+    const door = { kind: 'door', from: [100, 0], to: [200, 0] };
+    expect(turnPlan({ ...wide, turn: 'left', openings: [door] }).openings).toEqual([
+      { kind: 'door', from: [0, 900], to: [0, 800] },
+    ]);
   });
 
   it('turns a plan either way and back', () => {
@@ -364,6 +368,28 @@ describe('LightsPage map view', () => {
       expect(layer.getAttribute('pointer-events')).toBe('none');
     } finally {
       delete plan.furniture;
+    }
+  });
+
+  it('draws windows and doors in the walls', () => {
+    localStorage.setItem('tunet_lights_view', 'map');
+    plan.openings = [
+      { kind: 'window', from: [0, 10], to: [0, 40] },
+      { kind: 'door', from: [10, 0], to: [30, 0] },
+      { kind: 'hatch', from: [0, 0], to: [1, 1] },
+      { kind: 'door', from: [0, 0] },
+    ];
+    try {
+      renderPage();
+      const layer = screen.getByTestId('floor-plan-openings');
+      const kinds = [...layer.querySelectorAll('[data-kind]')].map((el) => el.dataset.kind);
+      expect(kinds).toEqual(['window', 'door']);
+      // The door opens into the room below the wall: its leaf points down, then swings back.
+      expect(layer.querySelector('[data-kind="door"]').getAttribute('d')).toBe(
+        'M10 0L10 20A20 20 0 0 0 30 0'
+      );
+    } finally {
+      delete plan.openings;
     }
   });
 
