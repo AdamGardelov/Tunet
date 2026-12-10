@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.134
+
+- Moving a lamp on the map: it rides above your finger, the room it lands in lights up, and it never ends up on a wall.
+
 ## 1.23.0-adam.133
 
 - On the lamp map the rooms light up: tap a room to turn it on or off, hold it for its controls. Each room says how many of its lamps are on.
