@@ -3,6 +3,7 @@ import { Move, X } from '../../icons';
 import { getLightColor } from '../../utils/lightColor';
 import { isLightUnavailable } from '../../utils/lightRooms';
 import {
+  keepInsideRoom,
   lightRoomFor,
   placeLamps,
   pointInPolygon,
@@ -31,6 +32,10 @@ const pct = (value, total) => `${(value / total) * 100}%`;
 /** Narrower than this (a phone held upright), the plan is turned a quarter. */
 const TURN_BELOW_PX = 560;
 const PIN_PX = 34;
+/** While dragged, a lamp rides this far above the finger so it stays in sight. */
+const LIFT_PX = 56;
+/** A dropped lamp keeps this far from the walls, so it never sits on one. */
+const WALL_GAP_PX = PIN_PX / 2 + 4;
 /** Room names sit this far in from the room's top-left corner. */
 const LABEL_PAD_PX = 8;
 /** Holding a room this long opens its controls instead of switching it. */
@@ -86,7 +91,7 @@ function LampPin({ lamp, plan, selected, moving, dragging, onSelect, onDragStart
       aria-pressed={selected}
       aria-label={fill(t('lights.mapLamp'), { name, state })}
       title={name}
-      className={`absolute flex h-[2.125rem] w-[2.125rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border ${dragging ? 'scale-125 cursor-grabbing' : 'transition-all duration-300 active:scale-90'} ${moving && !dragging ? 'cursor-grab' : ''} ${isUnavailable ? 'opacity-40' : ''}`}
+      className={`absolute flex h-[2.125rem] w-[2.125rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border before:absolute before:-inset-2.5 before:rounded-full before:content-[''] ${dragging ? 'scale-110 cursor-grabbing' : 'transition-all duration-300 active:scale-90'} ${moving && !dragging ? 'cursor-grab' : ''} ${isUnavailable ? 'opacity-40' : ''}`}
       style={{
         left: pct(lamp.x, plan.width),
         top: pct(lamp.y, plan.height),
@@ -94,11 +99,13 @@ function LampPin({ lamp, plan, selected, moving, dragging, onSelect, onDragStart
         borderColor: isLit ? 'transparent' : 'var(--glass-border)',
         borderStyle: isUnavailable ? 'dashed' : 'solid',
         color: isLit ? `rgb(${INK})` : 'var(--text-muted)',
-        boxShadow: selected
-          ? '0 0 0 3px var(--bg-primary), 0 0 0 5px var(--text-primary)'
-          : isLit
-            ? `0 0 18px 2px rgba(${color}, 0.45)`
-            : undefined,
+        boxShadow: dragging
+          ? '0 12px 24px rgba(0, 0, 0, 0.45), 0 0 0 2px var(--accent-color)'
+          : selected
+            ? '0 0 0 3px var(--bg-primary), 0 0 0 5px var(--text-primary)'
+            : isLit
+              ? `0 0 18px 2px rgba(${color}, 0.45)`
+              : undefined,
         zIndex: dragging ? 3 : selected ? 2 : 1,
         touchAction: moving ? 'none' : undefined,
       }}
@@ -208,6 +215,14 @@ export default function FloorPlanLights({
     }
     return [x, y];
   };
+  /** Plan units per screen pixel of the map as drawn. */
+  const mapScale = () => {
+    const box = mapRef.current?.getBoundingClientRect();
+    return box?.height ? plan.height / box.height : unitsPerPx || 1;
+  };
+  /** Where a lamp put at a point lands: inside a room, clear of its walls. */
+  const landing = (point) =>
+    keepInsideRoom(point, plan.rooms, WALL_GAP_PX * mapScale()) || { point, roomId: null };
   const saveSpot = (entityId, point) =>
     onMoveLamp(entityId, turned ? unturnPoint(point, floorPlan.plan) : point);
 
@@ -218,11 +233,13 @@ export default function FloorPlanLights({
     }
     if (!selectedLamp) return;
     const point = pointOnMap(event);
-    if (point) saveSpot(selectedLamp.entity.entity_id, point);
+    if (point) saveSpot(selectedLamp.entity.entity_id, landing(point).point);
   };
 
   // Dragging a lamp while moving lamps. A press that barely moves stays a tap.
-  const [drag, setDrag] = useState(null); // { id, point }
+  // The lamp rides above the finger, a line shows which finger holds it, and
+  // the room it will land in lights up.
+  const [drag, setDrag] = useState(null); // { id, point, finger, roomId }
   const dragRef = useRef(null);
   const swallowClickRef = useRef(false);
   const startDrag = (event, lamp) => {
@@ -245,8 +262,11 @@ export default function FloorPlanLights({
         return;
       }
       current.moved = true;
-      const point = pointOnMap(moveEvent, { clamp: true });
-      if (point) setDrag({ id: current.id, point });
+      const finger = pointOnMap(moveEvent, { clamp: true });
+      if (!finger) return;
+      const spot = landing([finger[0], finger[1] - LIFT_PX * mapScale()]);
+      current.point = spot.point;
+      setDrag({ id: current.id, point: spot.point, finger, roomId: spot.roomId });
     };
     const onEnd = (endEvent) => {
       target.removeEventListener('pointermove', onMove);
@@ -257,7 +277,10 @@ export default function FloorPlanLights({
       setDrag(null);
       if (!current?.moved || endEvent.type === 'pointercancel') return;
       swallowClickRef.current = true;
-      const point = pointOnMap(endEvent, { clamp: true });
+      const finger = pointOnMap(endEvent, { clamp: true });
+      const point = finger
+        ? landing([finger[0], finger[1] - LIFT_PX * mapScale()]).point
+        : current.point;
       if (point) saveSpot(current.id, point);
       setSelected({ kind: 'lamp', id: current.id });
     };
@@ -419,6 +442,7 @@ export default function FloorPlanLights({
             const summary = lightRoom ? summaries.get(lightRoom.id) : null;
             const lit = !moving && summary?.isOn && summary.color;
             const isSelected = selectedRoom && lightRoom?.id === selectedRoom.id;
+            const isTarget = drag?.roomId === planRoom.id;
             const d = polygonPath(planRoom.points);
             const interactive = !moving && Boolean(lightRoom);
             const state = !summary
@@ -511,6 +535,37 @@ export default function FloorPlanLights({
                 pointerEvents="none"
               />
             ))}
+          {drag?.roomId &&
+            (() => {
+              const target = plan.rooms.find((room) => room.id === drag.roomId);
+              if (!target) return null;
+              return (
+                <path
+                  data-testid="floor-plan-drop-room"
+                  d={polygonPath(target.points)}
+                  fill="var(--accent-color)"
+                  fillOpacity={0.12}
+                  stroke="var(--accent-color)"
+                  strokeWidth={2}
+                  vectorEffect="non-scaling-stroke"
+                  pointerEvents="none"
+                />
+              );
+            })()}
+          {drag?.finger && (
+            <g pointerEvents="none" data-testid="floor-plan-drag-guide">
+              <line
+                x1={drag.point[0]}
+                y1={drag.point[1]}
+                x2={drag.finger[0]}
+                y2={drag.finger[1]}
+                stroke="var(--text-secondary)"
+                strokeWidth={1.5}
+                strokeDasharray="3 4"
+                vectorEffect="non-scaling-stroke"
+              />
+            </g>
+          )}
         </svg>
 
         {plan.rooms.map((planRoom) => {
