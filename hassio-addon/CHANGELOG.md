@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.140
+
+- On the lamp map a tap outside the map clears the picked lamps or room.
+
 ## 1.23.0-adam.139
 
 - On the lamp map you can pick several lamps and turn them on, off or dim them together.
