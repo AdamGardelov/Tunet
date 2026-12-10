@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.143
+
+- The lamp map can show windows and doors in the walls; a door shows which way it opens.
+
 ## 1.23.0-adam.142
 
 - The lamp map can show furniture as thin lines under the lamps; it turns with the map on a phone.
