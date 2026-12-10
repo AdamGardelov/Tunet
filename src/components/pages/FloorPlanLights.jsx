@@ -5,6 +5,7 @@ import { isLightUnavailable } from '../../utils/lightRooms';
 import {
   distanceToOutline,
   keepInsideRoom,
+  furnitureOf,
   lightRoomFor,
   placeLamps,
   pointInPolygon,
@@ -241,7 +242,8 @@ export default function FloorPlanLights({
       if (!(target instanceof window.Node) || !target.isConnected) return;
       if (mapRef.current?.contains(target) || controlsRef.current?.contains(target)) return;
       // Pop-ups (a confirm dialog, a menu) are not "outside".
-      if (target instanceof window.Element && target.closest('[role="dialog"], [role="menu"]')) return;
+      if (target instanceof window.Element && target.closest('[role="dialog"], [role="menu"]'))
+        return;
       setSelected(null);
     };
     document.addEventListener('pointerdown', onPointerDown);
@@ -564,6 +566,23 @@ export default function FloorPlanLights({
               </g>
             );
           })}
+          {furnitureOf(plan).length > 0 && (
+            <g
+              data-testid="floor-plan-furniture"
+              transform={plan.furnitureTransform}
+              fill="none"
+              stroke="var(--text-muted)"
+              strokeOpacity={0.55}
+              strokeWidth={1}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pointerEvents="none"
+            >
+              {furnitureOf(plan).map((item, index) => (
+                <path key={index} d={item.d} vectorEffect="non-scaling-stroke" />
+              ))}
+            </g>
+          )}
           {(plan.outlines || [])
             .filter((outline) => openGroups.has(outline.open))
             .map((outline) => (

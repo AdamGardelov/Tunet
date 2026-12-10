@@ -11,6 +11,7 @@ import {
   placeLamps,
   pointInPolygon,
   polygonPath,
+  turnPlan,
   turnPoint,
   unturnPoint,
 } from '../utils/floorPlan';
@@ -103,6 +104,14 @@ describe('floor plan helpers', () => {
     expect(polygonPath(square(0, 0, 10))).toBe('M0 0L10 0L10 10L0 10Z');
     expect(pointInPolygon([5, 5], square(0, 0, 10))).toBe(true);
     expect(pointInPolygon([15, 5], square(0, 0, 10))).toBe(false);
+  });
+
+  it('turns the furniture with the plan as a whole', () => {
+    const wide = { width: 1000, height: 500, rooms: [] };
+    // Turned left: a point (x, y) lands on (y, width - x), as turnPoint has it.
+    expect(turnPlan({ ...wide, turn: 'left' }).furnitureTransform).toBe('matrix(0 -1 1 0 0 1000)');
+    // Turned right: (x, y) lands on (height - y, x).
+    expect(turnPlan(wide).furnitureTransform).toBe('matrix(0 1 -1 0 500 0)');
   });
 
   it('turns a plan either way and back', () => {
@@ -341,6 +350,21 @@ describe('LightsPage map view', () => {
     const glows = [...map.querySelectorAll('circle')];
     expect(glows).toHaveLength(1);
     expect(glows[0].getAttribute('clip-path')).toMatch(/-c-sovrum\)$/);
+  });
+
+  it('draws the furniture as thin lines under the lamps', () => {
+    localStorage.setItem('tunet_lights_view', 'map');
+    plan.furniture = [{ d: 'M10 10H50V40H10Z' }, { d: '' }, { nope: true }];
+    try {
+      renderPage();
+      const layer = screen.getByTestId('floor-plan-furniture');
+      expect([...layer.querySelectorAll('path')].map((path) => path.getAttribute('d'))).toEqual([
+        'M10 10H50V40H10Z',
+      ]);
+      expect(layer.getAttribute('pointer-events')).toBe('none');
+    } finally {
+      delete plan.furniture;
+    }
   });
 
   it('draws an outdoor room dashed', () => {

@@ -10,6 +10,7 @@
  *                 lights?: 'light.hue_room', open?: 'group',
  *                 outdoor?: true }],          // a balcony: dashed, see-through
  *       outlines?: [{ open: 'group', points }],  // walls around open-plan rooms
+ *       furniture?: [{ d: 'M…' }],     // thin line drawings of furniture, SVG paths
  *       turn?: 'left' | 'right',       // which way to turn it on a phone
  *     },
  *     positions: { 'light.x': [x, y] },  // lamps moved by hand
@@ -305,5 +306,16 @@ export function turnPlan(plan) {
       ...outline,
       points: turn(outline.points),
     })),
+    // Furniture paths may hold curves, so they turn as a whole instead of point by point.
+    furnitureTransform:
+      plan.turn === 'left'
+        ? `matrix(0 -1 1 0 0 ${plan.width})`
+        : `matrix(0 1 -1 0 ${plan.height} 0)`,
   };
 }
+
+/** The plan's furniture drawings that can be drawn. @param {any} plan */
+export const furnitureOf = (plan) =>
+  Array.isArray(plan?.furniture)
+    ? plan.furniture.filter((item) => typeof item?.d === 'string' && item.d.length > 0)
+    : [];
