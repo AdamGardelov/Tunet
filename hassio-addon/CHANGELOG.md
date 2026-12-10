@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.133
+
+- On the lamp map the rooms light up: tap a room to turn it on or off, hold it for its controls. Each room says how many of its lamps are on.
+
 ## 1.23.0-adam.132
 
 - On the phone the people show as one wide card: who is home since when, and for someone out the street, the distance from home and since when.
