@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.145
+
+- The price card tries again when reading the prices fails, instead of waiting half an hour without its graph.
+
 ## 1.23.0-adam.144
 
 - On the lamp map a dragged lamp can reach the rooms at the map's edge; the finger may go past it.
