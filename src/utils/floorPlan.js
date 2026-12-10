@@ -91,16 +91,23 @@ function closestOnOutline(point, points) {
   return best;
 }
 
+/** How far a point is from a room's outline. @param {number[]} point @param {number[][]} points */
+export const distanceToOutline = (point, points) => closestOnOutline(point, points).d;
+
 /**
- * Where a lamp dropped at a point ends up: inside the room under it (or the
- * nearest room), at least `margin` from its walls so it never sits on one.
+ * Where a lamp dropped at a point ends up. Dropped on a wall (within
+ * `wallSnap` of it) or outside the house, it sits right on the nearest wall,
+ * like a lamp in a window. Otherwise it stays in the room, at least `margin`
+ * from the walls, so it never half-covers one by accident.
  * Returns null for a plan with no rooms.
  * @param {number[]} point
  * @param {{ id: string, points: number[][] }[]} rooms
  * @param {number} margin
+ * @param {number} [wallSnap]
  */
-export function keepInsideRoom(point, rooms, margin) {
+export function keepInsideRoom(point, rooms, margin, wallSnap = 0) {
   if (!rooms?.length) return null;
+  const round = (p) => [Math.round(p[0]), Math.round(p[1])];
   let room = rooms.find((candidate) => pointInPolygon(point, candidate.points));
   let p = point;
   if (!room) {
@@ -109,8 +116,12 @@ export function keepInsideRoom(point, rooms, margin) {
       const hit = closestOnOutline(point, candidate.points);
       if (!best || hit.d < best.d) best = { ...hit, room: candidate };
     });
+    if (wallSnap > 0) return { point: round(best.c), roomId: best.room.id, onWall: true };
     room = best.room;
     p = best.c;
+  } else if (wallSnap > 0) {
+    const hit = closestOnOutline(point, room.points);
+    if (hit.d <= wallSnap) return { point: round(hit.c), roomId: room.id, onWall: true };
   }
   const { x0, y0, x1, y1 } = polygonBounds(room.points);
   // A room too small for the full margin keeps its lamps in the middle.
@@ -128,7 +139,7 @@ export function keepInsideRoom(point, rooms, margin) {
     p = [hit.c[0] + n[0] * m, hit.c[1] + n[1] * m];
   }
   if (!pointInPolygon(p, room.points)) p = [(x0 + x1) / 2, (y0 + y1) / 2];
-  return { point: [Math.round(p[0]), Math.round(p[1])], roomId: room.id };
+  return { point: round(p), roomId: room.id, onWall: false };
 }
 
 /** Ray casting. @param {number[]} point @param {number[][]} points */

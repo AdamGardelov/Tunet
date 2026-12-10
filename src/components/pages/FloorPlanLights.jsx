@@ -3,6 +3,7 @@ import { Move, X } from '../../icons';
 import { getLightColor } from '../../utils/lightColor';
 import { isLightUnavailable } from '../../utils/lightRooms';
 import {
+  distanceToOutline,
   keepInsideRoom,
   lightRoomFor,
   placeLamps,
@@ -34,8 +35,10 @@ const TURN_BELOW_PX = 560;
 const PIN_PX = 34;
 /** While dragged, a lamp rides this far above the finger so it stays in sight. */
 const LIFT_PX = 56;
-/** A dropped lamp keeps this far from the walls, so it never sits on one. */
+/** A dropped lamp keeps this far from the walls, unless it is put on one. */
 const WALL_GAP_PX = PIN_PX / 2 + 4;
+/** Dropped this close to a wall (or outside the house), a lamp sits on the wall. */
+const WALL_SNAP_PX = 10;
 /** Room names sit this far in from the room's top-left corner. */
 const LABEL_PAD_PX = 8;
 /** Holding a room this long opens its controls instead of switching it. */
@@ -222,7 +225,10 @@ export default function FloorPlanLights({
   };
   /** Where a lamp put at a point lands: inside a room, clear of its walls. */
   const landing = (point) =>
-    keepInsideRoom(point, plan.rooms, WALL_GAP_PX * mapScale()) || { point, roomId: null };
+    keepInsideRoom(point, plan.rooms, WALL_GAP_PX * mapScale(), WALL_SNAP_PX * mapScale()) || {
+      point,
+      roomId: null,
+    };
   const saveSpot = (entityId, point) =>
     onMoveLamp(entityId, turned ? unturnPoint(point, floorPlan.plan) : point);
 
@@ -355,9 +361,23 @@ export default function FloorPlanLights({
     };
   };
 
-  /** Which room of the plan a lamp stands in, so its light stays inside the walls. */
-  const roomOfLamp = (lamp) =>
-    plan.rooms.find((planRoom) => pointInPolygon([lamp.x, lamp.y], planRoom.points)) || null;
+  /**
+   * Which room of the plan a lamp lights, so its light stays inside the walls.
+   * A lamp on a wall (in a window) lights its own room's side of it.
+   */
+  const roomOfLamp = (lamp) => {
+    const point = [lamp.x, lamp.y];
+    const inside = plan.rooms.find((planRoom) => pointInPolygon(point, planRoom.points));
+    const near = plan.rooms
+      .map((planRoom) => ({ planRoom, d: distanceToOutline(point, planRoom.points) }))
+      .filter(({ d }) => d <= Math.max(plan.width, plan.height) * 0.01)
+      .sort((a, b) => a.d - b.d)
+      .map(({ planRoom }) => planRoom);
+    const own = [...(inside ? [inside] : []), ...near].find(
+      (planRoom) => lightRoomFor(planRoom, rooms)?.id === lamp.lightRoomId
+    );
+    return own || inside || near[0] || null;
+  };
   const glowRadius = Math.max(plan.width, plan.height) * GLOW_REACH;
   const litLamps = moving
     ? []
