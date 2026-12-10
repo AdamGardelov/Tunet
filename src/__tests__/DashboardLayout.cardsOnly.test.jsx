@@ -241,6 +241,12 @@ describe('DashboardLayout people on the phone', () => {
     expect(screen.queryByTestId('person-chip')).not.toBeInTheDocument();
   });
 
+  it('shows the people card on the home page only', () => {
+    renderLayout({ isMobile: true, activePage: 'lights', ...people });
+    expect(screen.queryByTestId('people-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('person-chip')).not.toBeInTheDocument();
+  });
+
   it('keeps the chips on larger screens and while arranging', () => {
     const { unmount } = renderLayout({ ...people });
     expect(screen.getAllByTestId('person-chip')).toHaveLength(2);
