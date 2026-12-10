@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.138
+
+- On the lamp map a tap picks a lamp or a room and shows its controls under the map; nothing switches until you use them.
+
 ## 1.23.0-adam.137
 
 - On the lamp map a tap on a lamp switches that lamp alone; a tap elsewhere in the room switches the whole room.
