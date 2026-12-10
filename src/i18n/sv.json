@@ -1686,7 +1686,7 @@
   "homeTasks.empty": "Inget att ordna just nu",
   "lights.viewList": "Lista",
   "lights.viewMap": "Karta",
-  "lights.mapHint": "Tryck på en lampa för att tända eller släcka den, eller på rummet för hela rummet. Håll in för ljusstyrka och fler val.",
+  "lights.mapHint": "Tryck på en lampa eller ett rum för att styra det.",
   "lights.moveLamps": "Flytta lampor",
   "lights.moveDone": "Klar",
   "lights.moveHint": "Dra lamporna dit de står",
