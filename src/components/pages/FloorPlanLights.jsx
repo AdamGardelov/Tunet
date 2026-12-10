@@ -151,12 +151,15 @@ export default function FloorPlanLights({
   summaries,
   renderLamp,
   renderRoom,
+  renderLamps,
   onMoveLamp,
   onRemoveLamp,
   toolbar = null,
   t,
 }) {
-  const [selected, setSelected] = useState(null); // { kind: 'lamp' | 'room', id }
+  // { kind: 'lamp', id } while moving lamps, { kind: 'lamps', ids } for the
+  // lamps picked on the map, or { kind: 'room', id }.
+  const [selected, setSelected] = useState(null);
   const [moving, setMoving] = useState(false);
   const [width, setWidth] = useState(0);
   const rootRef = useRef(null);
@@ -213,11 +216,20 @@ export default function FloorPlanLights({
       : null;
   const selectedRoom =
     selected?.kind === 'room' ? rooms.find((room) => room.id === selected.id) || null : null;
+  const pickedLamps =
+    selected?.kind === 'lamps'
+      ? selected.ids
+          .map((id) => placed.find((lamp) => lamp.entity.entity_id === id))
+          .filter(Boolean)
+      : [];
+  const pickedIds = new Set(pickedLamps.map((lamp) => lamp.entity.entity_id));
 
-  // Forget a selection whose lamp or room is gone.
+  // Forget a selection whose lamps or room are gone.
   useEffect(() => {
-    if (selected && !selectedLamp && !selectedRoom) setSelected(null);
-  }, [selected, selectedLamp, selectedRoom]);
+    if (selected && !selectedLamp && !selectedRoom && pickedLamps.length === 0) {
+      setSelected(null);
+    }
+  }, [selected, selectedLamp, selectedRoom, pickedLamps.length]);
 
   const selectLamp = (lamp) =>
     setSelected((current) =>
@@ -225,6 +237,14 @@ export default function FloorPlanLights({
         ? null
         : { kind: 'lamp', id: lamp.entity.entity_id }
     );
+  /** On the map, each tap on a lamp adds it to the picked lamps, or takes it out. */
+  const pickLamp = (lamp) =>
+    setSelected((current) => {
+      const id = lamp.entity.entity_id;
+      const ids = current?.kind === 'lamps' ? current.ids : [];
+      const next = ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id];
+      return next.length ? { kind: 'lamps', ids: next } : null;
+    });
 
   /** Where on the plan (as drawn) a pointer is; null outside the map. */
   const pointOnMap = (event, { clamp = false } = {}) => {
@@ -650,8 +670,8 @@ export default function FloorPlanLights({
               key={lamp.entity.entity_id}
               lamp={lamp}
               plan={plan}
-              selected={selectedLamp?.entity.entity_id === lamp.entity.entity_id}
-              onSelect={selectLamp}
+              selected={pickedIds.has(lamp.entity.entity_id)}
+              onSelect={pickLamp}
               t={t}
             />
           ))}
@@ -720,8 +740,27 @@ export default function FloorPlanLights({
               {t('lights.removeFromMap')}
             </button>
           )
-        ) : selectedLamp ? (
-          renderLamp(selectedLamp)
+        ) : pickedLamps.length === 1 ? (
+          <>
+            {renderLamp(pickedLamps[0])}
+            <p className="mt-2 px-1 text-center text-[13px] text-[var(--text-muted)]">
+              {t('lights.mapPickMore')}
+            </p>
+          </>
+        ) : pickedLamps.length > 1 ? (
+          <>
+            {renderLamps(pickedLamps)}
+            <div className="mt-2 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="flex min-h-10 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+                {t('lights.mapClear')}
+              </button>
+            </div>
+          </>
         ) : selectedRoom ? (
           renderRoom(selectedRoom)
         ) : (

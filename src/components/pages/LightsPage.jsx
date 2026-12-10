@@ -641,6 +641,35 @@ function LightsPage({ entities, callService, conn, t }) {
     />
   );
 
+  // Several lamps picked on the map share one card, like a room of their own.
+  const renderLampsCard = (lamps) => {
+    const picked = {
+      id: 'map-picked',
+      groupId: null,
+      name: fill(t('lights.mapPicked'), { count: lamps.length }),
+      lights: lamps.map(({ entity, name }) => ({ entity, name })),
+    };
+    const summary = summarizeLightRoom(picked);
+    const target = lightRoomTarget(picked);
+    return (
+      <RoomCard
+        room={picked}
+        summary={summary}
+        onOpen={null}
+        onToggle={() =>
+          runAction(picked.id, () =>
+            callService('light', summary.isOn ? 'turn_off' : 'turn_on', { entity_id: target })
+          )
+        }
+        onBrightness={(pct) =>
+          callService('light', 'turn_on', { entity_id: target, brightness_pct: pct })
+        }
+        toggleStatus={getStatus(picked.id)}
+        t={t}
+      />
+    );
+  };
+
   const renderRoomCard = (room, { canOpen }) => {
     const summary = summaries.get(room.id);
     return (
@@ -729,6 +758,7 @@ function LightsPage({ entities, callService, conn, t }) {
           summaries={summaries}
           renderLamp={renderLampRow}
           renderRoom={(room) => renderRoomCard(room, { canOpen: true })}
+          renderLamps={renderLampsCard}
           onMoveLamp={moveLamp}
           onRemoveLamp={removeLamp}
           toolbar={litCount > 0 ? turnOffAllButton : null}

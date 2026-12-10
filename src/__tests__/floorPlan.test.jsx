@@ -36,6 +36,8 @@ const t = (key) =>
     'lights.moveDone': 'Klar',
     'lights.removeFromMap': 'Ta bort från kartan',
     'lights.mapRoomLit': '{lit} av {total} tända',
+    'lights.mapPicked': '{count} lampor',
+    'lights.mapClear': 'Avmarkera',
   })[key] || key;
 
 const square = (x, y, size) => [
@@ -75,7 +77,7 @@ const entities = () => ({
       friendly_name: 'Sovrum',
       is_hue_group: true,
       hue_type: 'room',
-      entity_id: ['light.bed', 'light.tak'],
+      entity_id: ['light.tak', 'light.bed'],
     },
   },
   'light.bed': lamp('light.bed', 'Sovrum: Säng', 'on'),
@@ -259,6 +261,23 @@ describe('LightsPage map view', () => {
     fireEvent.click(within(row).getByRole('switch', { name: 'Tak: Tänd' }));
     expect(callService).toHaveBeenCalledWith('light', 'toggle', { entity_id: 'light.tak' });
     callService.mockClear();
+
+    // A tap on another lamp adds it: both share one card.
+    fireEvent.click(screen.getByRole('button', { name: 'Säng, Tänd' }));
+    expect(screen.queryByTestId('light-lamp')).toBeNull();
+    const card = screen.getByTestId('light-room');
+    expect(card.textContent).toContain('2 lampor');
+    fireEvent.click(within(card).getByRole('switch'));
+    expect(callService).toHaveBeenCalledWith('light', 'turn_off', {
+      entity_id: ['light.tak', 'light.bed'],
+    });
+    callService.mockClear();
+    // A second tap on a picked lamp takes it out again.
+    fireEvent.click(screen.getByRole('button', { name: 'Säng, Tänd' }));
+    expect(screen.getByTestId('light-lamp')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Säng, Tänd' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Avmarkera' }));
+    expect(screen.queryByTestId('light-room')).toBeNull();
 
     // A tap on the room picks the room instead.
     const room = screen.getByRole('button', { name: 'Sovrum, 1 av 2 tända' });
