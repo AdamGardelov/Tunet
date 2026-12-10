@@ -149,11 +149,19 @@ describe('floor plan helpers', () => {
   it('keeps a dropped lamp inside a room, clear of its walls', () => {
     const rooms = plan.rooms;
     // In the middle of a room: stays put.
-    expect(keepInsideRoom([250, 250], rooms, 40)).toEqual({ point: [250, 250], roomId: 'sovrum' });
-    // On the wall between two rooms: pushed into the room it is in.
-    expect(keepInsideRoom([495, 250], rooms, 40)).toEqual({ point: [460, 250], roomId: 'sovrum' });
+    expect(keepInsideRoom([250, 250], rooms, 40)).toEqual({
+      point: [250, 250],
+      roomId: 'sovrum',
+      onWall: false,
+    });
+    // Near the wall between two rooms: pushed into the room it is in.
+    expect(keepInsideRoom([495, 250], rooms, 40).point).toEqual([460, 250]);
     // Outside the house: into the nearest room.
-    expect(keepInsideRoom([1100, 100], rooms, 40)).toEqual({ point: [960, 100], roomId: 'kok' });
+    expect(keepInsideRoom([1100, 100], rooms, 40)).toEqual({
+      point: [960, 100],
+      roomId: 'kok',
+      onWall: false,
+    });
     // An L-shaped room: out of the notch, not into it.
     const ell = [
       {
@@ -171,6 +179,28 @@ describe('floor plan helpers', () => {
     const { point } = keepInsideRoom([110, 110], ell, 20);
     expect(pointInPolygon(point, ell[0].points)).toBe(true);
     expect(point[0] <= 80 || point[1] <= 80).toBe(true);
+  });
+
+  it('puts a lamp dropped on a wall, or outside the house, right on the wall', () => {
+    const rooms = plan.rooms;
+    // Close to the outer wall: on it, like a lamp in a window.
+    expect(keepInsideRoom([985, 120], rooms, 40, 20)).toEqual({
+      point: [1000, 120],
+      roomId: 'kok',
+      onWall: true,
+    });
+    // Outside the house: on the nearest outer wall.
+    expect(keepInsideRoom([1100, 100], rooms, 40, 20)).toEqual({
+      point: [1000, 100],
+      roomId: 'kok',
+      onWall: true,
+    });
+    // A bit further in than that: kept clear of the wall as before.
+    expect(keepInsideRoom([970, 120], rooms, 40, 20)).toEqual({
+      point: [960, 120],
+      roomId: 'kok',
+      onWall: false,
+    });
   });
 
   it('places the lamps of mapped rooms and keeps the rest aside', () => {
