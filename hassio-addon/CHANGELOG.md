@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.142
+
+- The lamp map can show furniture as thin lines under the lamps; it turns with the map on a phone.
+
 ## 1.23.0-adam.141
 
 - On the lamp map the picked lamp, lamps or room show warmth buttons (Mysig, Varm, Neutral, Dagsljus) when the lamps can change tone.
