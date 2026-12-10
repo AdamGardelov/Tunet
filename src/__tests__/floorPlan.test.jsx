@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import LightsPage from '../components/pages/LightsPage';
 import { getAreas, getEntityRegistry } from '../services/haClient';
@@ -34,6 +34,7 @@ const t = (key) =>
     'lights.moveLamps': 'Flytta lampor',
     'lights.moveDone': 'Klar',
     'lights.removeFromMap': 'Ta bort från kartan',
+    'lights.mapRoomLit': '{lit} av {total} tända',
   })[key] || key;
 
 const square = (x, y, size) => [
@@ -180,20 +181,55 @@ describe('LightsPage map view', () => {
     return { saveCardSetting, callService };
   };
 
-  it('switches to the map and shows a lamp’s controls when it is tapped', () => {
+  it('switches to the map, where a room is switched by a tap and held for its controls', () => {
     const { callService } = renderPage();
     fireEvent.click(screen.getByRole('radio', { name: 'Karta' }));
     expect(localStorage.getItem('tunet_lights_view')).toBe('map');
-    const pins = screen.getAllByTestId('floor-plan-lamp');
-    expect(pins.map((pin) => pin.getAttribute('data-entity-id')).sort()).toEqual([
+    // Lamps are small dots now; the room is what you press.
+    const dots = screen.getAllByTestId('floor-plan-lamp');
+    expect(dots.map((dot) => dot.getAttribute('data-entity-id')).sort()).toEqual([
       'light.bed',
       'light.tak',
     ]);
+    expect(dots.every((dot) => dot.tagName === 'SPAN')).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tak, Släckt' }));
-    const row = screen.getByTestId('light-lamp');
-    fireEvent.click(within(row).getByRole('switch', { name: 'Tak: Tänd' }));
-    expect(callService).toHaveBeenCalledWith('light', 'toggle', { entity_id: 'light.tak' });
+    const room = screen.getByRole('button', { name: 'Sovrum, 1 av 2 tända' });
+    expect(room.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByTestId('floor-plan-room-status').textContent).toBe('1 av 2 tända');
+
+    fireEvent.click(room);
+    expect(callService).toHaveBeenCalledWith('light', 'turn_off', {
+      entity_id: 'light.sovrum_sovrum',
+    });
+    expect(screen.queryByTestId('light-room')).toBeNull();
+
+    // Holding the room (or right-clicking it) opens its controls, without switching it.
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerDown(room, { pointerId: 1, button: 0, clientX: 10, clientY: 10 });
+      act(() => vi.advanceTimersByTime(500));
+    } finally {
+      vi.useRealTimers();
+    }
+    fireEvent.pointerUp(room, { pointerId: 1 });
+    fireEvent.click(room);
+    expect(callService).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('light-room')).toBeTruthy();
+
+    // A tap beside the rooms puts the controls away.
+    fireEvent.click(screen.getByTestId('floor-plan'));
+    expect(screen.queryByTestId('light-room')).toBeNull();
+    fireEvent.contextMenu(room);
+    expect(screen.getByTestId('light-room')).toBeTruthy();
+  });
+
+  it('lets a lit lamp light up its own room only', () => {
+    localStorage.setItem('tunet_lights_view', 'map');
+    renderPage();
+    const map = screen.getByTestId('floor-plan');
+    const glows = [...map.querySelectorAll('circle')];
+    expect(glows).toHaveLength(1);
+    expect(glows[0].getAttribute('clip-path')).toMatch(/-c-sovrum\)$/);
   });
 
   it('draws an outdoor room dashed', () => {

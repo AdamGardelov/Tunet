@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Move, X } from '../../icons';
 import { getLightColor } from '../../utils/lightColor';
 import { isLightUnavailable } from '../../utils/lightRooms';
@@ -23,12 +23,46 @@ const fill = (template, values) =>
     template
   );
 
+/** "1 av 2 tända" for a room with some of its lamps on. */
+const roomCount = (summary, t) =>
+  fill(t('lights.mapRoomLit'), { lit: summary.litCount, total: summary.availableCount });
+
 const pct = (value, total) => `${(value / total) * 100}%`;
 /** Narrower than this (a phone held upright), the plan is turned a quarter. */
 const TURN_BELOW_PX = 560;
 const PIN_PX = 34;
 /** Room names sit this far in from the room's top-left corner. */
 const LABEL_PAD_PX = 8;
+/** Holding a room this long opens its controls instead of switching it. */
+const HOLD_MS = 450;
+/** How far a lit lamp's light reaches, as a share of the plan's longer side. */
+const GLOW_REACH = 0.19;
+
+/** A lamp on the map when not moving lamps: a small dot, the room is the button. */
+function LampDot({ lamp, plan }) {
+  const { entity } = lamp;
+  const isUnavailable = isLightUnavailable(entity);
+  const color = getLightColor(entity);
+  const isLit = entity.state === 'on' && Boolean(color);
+  return (
+    <span
+      data-testid="floor-plan-lamp"
+      data-entity-id={entity.entity_id}
+      aria-hidden="true"
+      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full transition-all duration-500"
+      style={{
+        left: pct(lamp.x, plan.width),
+        top: pct(lamp.y, plan.height),
+        width: isLit ? 9 : 8,
+        height: isLit ? 9 : 8,
+        backgroundColor: isLit ? `rgb(${color})` : 'transparent',
+        border: isLit ? 'none' : `1.5px ${isUnavailable ? 'dashed' : 'solid'} var(--text-muted)`,
+        boxShadow: isLit ? `0 0 10px 2px rgba(${color}, 0.6)` : undefined,
+        opacity: isUnavailable ? 0.4 : isLit ? 1 : 0.7,
+      }}
+    />
+  );
+}
 
 function LampPin({ lamp, plan, selected, moving, dragging, onSelect, onDragStart, t }) {
   const { entity, name } = lamp;
@@ -86,6 +120,7 @@ export default function FloorPlanLights({
   renderRoom,
   onMoveLamp,
   onRemoveLamp,
+  onToggleRoom,
   toolbar = null,
   t,
 }) {
@@ -94,6 +129,7 @@ export default function FloorPlanLights({
   const [width, setWidth] = useState(0);
   const rootRef = useRef(null);
   const mapRef = useRef(null);
+  const glowId = useId().replace(/:/g, '');
 
   useEffect(() => {
     const node = rootRef.current;
@@ -176,7 +212,11 @@ export default function FloorPlanLights({
     onMoveLamp(entityId, turned ? unturnPoint(point, floorPlan.plan) : point);
 
   const placeAt = (event) => {
-    if (!moving || !selectedLamp) return;
+    if (!moving) {
+      setSelected(null);
+      return;
+    }
+    if (!selectedLamp) return;
     const point = pointOnMap(event);
     if (point) saveSpot(selectedLamp.entity.entity_id, point);
   };
@@ -236,11 +276,86 @@ export default function FloorPlanLights({
     Boolean(selectedLamp) &&
     placed.some((lamp) => lamp.entity.entity_id === selectedLamp.entity.entity_id);
 
+  // Tap a room to switch it, hold it (or right-click) for its controls.
+  const holdRef = useRef(null); // { timer, x, y, held }
+  const openRoomControls = (lightRoom) => setSelected({ kind: 'room', id: lightRoom.id });
+  const cancelHold = () => {
+    if (holdRef.current?.timer) clearTimeout(holdRef.current.timer);
+    if (holdRef.current) holdRef.current.timer = null;
+  };
+  useEffect(() => cancelHold, []);
+  const roomHandlers = (lightRoom, summary) => {
+    if (moving || !lightRoom) return {};
+    const canSwitch = !summary?.isDead;
+    return {
+      onPointerDown: (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        cancelHold();
+        holdRef.current = {
+          x: event.clientX,
+          y: event.clientY,
+          held: false,
+          timer: setTimeout(() => {
+            holdRef.current.held = true;
+            holdRef.current.timer = null;
+            openRoomControls(lightRoom);
+          }, HOLD_MS),
+        };
+      },
+      onPointerMove: (event) => {
+        const hold = holdRef.current;
+        if (hold?.timer && Math.hypot(event.clientX - hold.x, event.clientY - hold.y) > 10) {
+          cancelHold();
+        }
+      },
+      onPointerUp: cancelHold,
+      onPointerCancel: cancelHold,
+      onPointerLeave: cancelHold,
+      onContextMenu: (event) => {
+        event.preventDefault();
+        cancelHold();
+        openRoomControls(lightRoom);
+      },
+      onClick: (event) => {
+        event.stopPropagation();
+        const held = holdRef.current?.held;
+        holdRef.current = null;
+        if (held) return;
+        if (canSwitch) onToggleRoom?.(lightRoom);
+        else openRoomControls(lightRoom);
+      },
+      onKeyDown: (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (canSwitch) onToggleRoom?.(lightRoom);
+      },
+    };
+  };
+
+  /** Which room of the plan a lamp stands in, so its light stays inside the walls. */
+  const roomOfLamp = (lamp) =>
+    plan.rooms.find((planRoom) => pointInPolygon([lamp.x, lamp.y], planRoom.points)) || null;
+  const glowRadius = Math.max(plan.width, plan.height) * GLOW_REACH;
+  const litLamps = moving
+    ? []
+    : placed
+        .map((lamp) => {
+          const color = getLightColor(lamp.entity);
+          if (lamp.entity.state !== 'on' || !color) return null;
+          const planRoom = roomOfLamp(lamp);
+          if (!planRoom) return null;
+          const brightness = lamp.entity.attributes?.brightness;
+          const strength = 0.45 + 0.55 * (typeof brightness === 'number' ? brightness / 255 : 1);
+          return { lamp, color, planRoom, strength };
+        })
+        .filter(Boolean);
+  const glowingRooms = new Set(litLamps.map(({ planRoom }) => planRoom.id));
+
   const openGroups = new Set(plan.rooms.filter((room) => room.open).map((room) => room.open));
 
   return (
     <div ref={rootRef} className="mx-auto max-w-3xl">
-      <div className="mb-3 flex min-h-9 items-center justify-end gap-2 px-1">
+      <div className="mb-3 flex min-h-11 items-center gap-2 px-1">
         {moving ? (
           <p className="min-w-0 flex-1 text-[13px] text-[var(--text-secondary)]">
             {selectedLamp && !selectedIsPlaced
@@ -252,17 +367,21 @@ export default function FloorPlanLights({
         )}
         <button
           type="button"
-          onClick={() => setMoving((value) => !value)}
+          onClick={() => {
+            setMoving((value) => !value);
+            setSelected(null);
+          }}
           aria-pressed={moving}
-          className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold transition-colors"
+          aria-label={moving ? undefined : t('lights.moveLamps')}
+          title={moving ? undefined : t('lights.moveLamps')}
+          className={`flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-[13px] font-semibold transition-colors ${moving ? 'ml-auto px-4' : 'w-11'}`}
           style={{
             backgroundColor: moving ? 'var(--accent-bg)' : 'var(--card-bg)',
             color: moving ? 'var(--accent-color)' : 'var(--text-secondary)',
             border: `1px solid ${moving ? 'transparent' : 'var(--glass-border)'}`,
           }}
         >
-          {!moving && <Move className="h-3.5 w-3.5" aria-hidden="true" />}
-          {moving ? t('lights.moveDone') : t('lights.moveLamps')}
+          {moving ? t('lights.moveDone') : <Move className="h-4 w-4" aria-hidden="true" />}
         </button>
       </div>
 
@@ -278,40 +397,91 @@ export default function FloorPlanLights({
         <svg
           viewBox={`0 0 ${plan.width} ${plan.height}`}
           className="absolute inset-0 h-full w-full overflow-visible"
-          aria-hidden="true"
         >
+          <defs>
+            {litLamps.map(({ lamp, color }) => (
+              <radialGradient
+                key={lamp.entity.entity_id}
+                id={`${glowId}-g-${lamp.entity.entity_id}`}
+              >
+                <stop offset="0" stopColor={`rgb(${color})`} stopOpacity={0.55} />
+                <stop offset="0.45" stopColor={`rgb(${color})`} stopOpacity={0.22} />
+                <stop offset="1" stopColor={`rgb(${color})`} stopOpacity={0} />
+              </radialGradient>
+            ))}
+            {[...glowingRooms].map((roomId) => (
+              <clipPath key={roomId} id={`${glowId}-c-${roomId}`}>
+                <path d={polygonPath(plan.rooms.find((room) => room.id === roomId).points)} />
+              </clipPath>
+            ))}
+          </defs>
           {planRooms.map(({ planRoom, lightRoom }) => {
             const summary = lightRoom ? summaries.get(lightRoom.id) : null;
-            const lit = summary?.isOn && summary.color;
+            const lit = !moving && summary?.isOn && summary.color;
             const isSelected = selectedRoom && lightRoom?.id === selectedRoom.id;
             const d = polygonPath(planRoom.points);
+            const interactive = !moving && Boolean(lightRoom);
+            const state = !summary
+              ? ''
+              : summary.isDead
+                ? t('lights.noResponse')
+                : summary.isOn
+                  ? roomCount(summary, t)
+                  : t('lights.off');
             return (
               <g
                 key={planRoom.id}
-                onClick={(event) => {
-                  if (moving || !lightRoom) return;
-                  event.stopPropagation();
-                  setSelected((current) =>
-                    current?.kind === 'room' && current.id === lightRoom.id
-                      ? null
-                      : { kind: 'room', id: lightRoom.id }
-                  );
+                data-testid="floor-plan-room"
+                data-room-id={planRoom.id}
+                {...roomHandlers(lightRoom, summary)}
+                role={interactive ? 'button' : undefined}
+                tabIndex={interactive ? 0 : undefined}
+                aria-pressed={interactive ? Boolean(summary?.isOn) : undefined}
+                aria-label={
+                  interactive
+                    ? fill(t('lights.mapLamp'), { name: planRoom.name, state })
+                    : undefined
+                }
+                aria-hidden={interactive ? undefined : true}
+                className={interactive ? 'outline-none focus-visible:opacity-80' : undefined}
+                style={{
+                  cursor: interactive ? 'pointer' : undefined,
+                  WebkitTouchCallout: 'none',
                 }}
-                style={{ cursor: !moving && lightRoom ? 'pointer' : undefined }}
               >
                 <path d={d} fill="var(--card-bg)" fillOpacity={planRoom.outdoor ? 0.45 : 1} />
                 {lit && (
                   <path
                     d={d}
                     fill={`rgb(${summary.color})`}
-                    fillOpacity={0.16}
+                    fillOpacity={glowingRooms.has(planRoom.id) ? 0.06 : 0.16}
                     className="transition-opacity duration-500"
                   />
                 )}
+                {litLamps
+                  .filter((glow) => glow.planRoom.id === planRoom.id)
+                  .map(({ lamp, strength }) => (
+                    <circle
+                      key={lamp.entity.entity_id}
+                      cx={lamp.x}
+                      cy={lamp.y}
+                      r={glowRadius}
+                      fill={`url(#${glowId}-g-${lamp.entity.entity_id})`}
+                      opacity={strength}
+                      clipPath={`url(#${glowId}-c-${planRoom.id})`}
+                      className="transition-opacity duration-500"
+                    />
+                  ))}
                 <path
                   d={d}
                   fill="none"
-                  stroke={isSelected ? 'var(--text-primary)' : 'var(--glass-border)'}
+                  stroke={
+                    isSelected
+                      ? 'var(--text-primary)'
+                      : lit
+                        ? `rgba(${summary.color}, 0.35)`
+                        : 'var(--glass-border)'
+                  }
                   strokeWidth={isSelected ? 2 : planRoom.open ? 1 : 1.5}
                   strokeLinecap="round"
                   strokeDasharray={
@@ -365,12 +535,28 @@ export default function FloorPlanLights({
           if (vertical) label = [(x0 + x1) / 2, (y0 + y1) / 2];
           else if (centred) label = [(x0 + x1) / 2, label[1]];
           else if (!fits(width)) return null;
+          // Under the name, how the room's lamps are: "1 av 2 tända", or a
+          // shorter "Tänd" where that does not fit.
+          const lightRoom = moving || vertical ? null : lightRoomFor(planRoom, rooms);
+          const summary = lightRoom ? summaries.get(lightRoom.id) : null;
+          let status = null;
+          if (summary && !summary.isDead) {
+            const long = summary.isOn ? roomCount(summary, t) : t('lights.off');
+            const short = summary.isOn ? t('lights.on') : t('lights.off');
+            const statusFits = (text) =>
+              !unitsPerPx ||
+              width / unitsPerPx >= text.length * 5.6 + LABEL_PAD_PX * (centred ? 1 : 2);
+            status = statusFits(long) ? long : statusFits(short) ? short : null;
+          }
+          const lit = Boolean(summary?.isOn);
           return (
             <span
               key={planRoom.id}
               data-testid="floor-plan-room-name"
-              className="pointer-events-none absolute text-[10px] font-semibold tracking-wider whitespace-nowrap text-[var(--text-muted)] uppercase"
+              className="pointer-events-none absolute flex flex-col text-[10px] font-semibold tracking-wider whitespace-nowrap uppercase"
               style={{
+                alignItems: centred ? 'center' : 'flex-start',
+                color: lit ? 'var(--text-primary)' : 'var(--text-muted)',
                 left: pct(label[0], plan.width),
                 top: pct(label[1], plan.height),
                 transform: vertical
@@ -382,27 +568,43 @@ export default function FloorPlanLights({
               }}
             >
               {planRoom.name}
+              {status && (
+                <span
+                  data-testid="floor-plan-room-status"
+                  className="text-[10px] font-normal tracking-normal normal-case"
+                  style={{
+                    color: lit && summary.color ? `rgb(${summary.color})` : 'var(--text-muted)',
+                    lineHeight: '13px',
+                  }}
+                >
+                  {status}
+                </span>
+              )}
             </span>
           );
         })}
 
-        {placed.map((lamp) => (
-          <LampPin
-            key={lamp.entity.entity_id}
-            lamp={
-              drag?.id === lamp.entity.entity_id
-                ? { ...lamp, x: drag.point[0], y: drag.point[1] }
-                : lamp
-            }
-            plan={plan}
-            selected={selectedLamp?.entity.entity_id === lamp.entity.entity_id}
-            moving={moving}
-            dragging={drag?.id === lamp.entity.entity_id}
-            onSelect={onPinSelect}
-            onDragStart={startDrag}
-            t={t}
-          />
-        ))}
+        {!moving &&
+          placed.map((lamp) => <LampDot key={lamp.entity.entity_id} lamp={lamp} plan={plan} />)}
+
+        {moving &&
+          placed.map((lamp) => (
+            <LampPin
+              key={lamp.entity.entity_id}
+              lamp={
+                drag?.id === lamp.entity.entity_id
+                  ? { ...lamp, x: drag.point[0], y: drag.point[1] }
+                  : lamp
+              }
+              plan={plan}
+              selected={selectedLamp?.entity.entity_id === lamp.entity.entity_id}
+              moving={moving}
+              dragging={drag?.id === lamp.entity.entity_id}
+              onSelect={onPinSelect}
+              onDragStart={startDrag}
+              t={t}
+            />
+          ))}
       </div>
 
       {moving && unplaced.length > 0 && (
