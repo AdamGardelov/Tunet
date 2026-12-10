@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.132
+
+- On the phone the people show as one wide card: who is home since when, and for someone out the street, the distance from home and since when.
+
 ## 1.23.0-adam.131
 
 - The electricity price card shows how many hours to delay the dishwasher, washing machine and dryer so they run at the cheapest time.
