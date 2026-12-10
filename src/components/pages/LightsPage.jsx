@@ -731,6 +731,7 @@ function LightsPage({ entities, callService, conn, t }) {
           renderRoom={(room) => renderRoomCard(room, { canOpen: true })}
           onMoveLamp={moveLamp}
           onRemoveLamp={removeLamp}
+          onToggleRoom={toggleRoom}
           toolbar={litCount > 0 ? turnOffAllButton : null}
           t={t}
         />
