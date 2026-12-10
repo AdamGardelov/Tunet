@@ -224,9 +224,11 @@ export default function DashboardLayout(props) {
       : activePageLabel;
 
   const headerPeople = pagesConfig.header || [];
-  // On the phone the people get one wide card under the title, and the round
-  // chips move up beside the menu. Arranging keeps the editable chips.
-  const showPeopleCard = Boolean(isMobile && !editMode && peopleCard && headerPeople.length > 0);
+  // On the phone the people get one wide card under the title, on the home
+  // page only, and the round chips move up beside the menu on every page.
+  // Arranging keeps the editable chips.
+  const phonePeople = Boolean(isMobile && !editMode && peopleCard && headerPeople.length > 0);
+  const showPeopleCard = phonePeople && activePage === 'home';
   const hasStatusChips = Boolean(airingEntityId || childGuardEntityId || awayEntityId);
   const statusChips = hasStatusChips && (
     <div className={`flex items-center ${isMobile ? 'ml-auto gap-1.5' : 'gap-2'}`}>
@@ -236,8 +238,10 @@ export default function DashboardLayout(props) {
     </div>
   );
 
-  const personHeader = showPeopleCard ? (
-    peopleCard(headerPeople)
+  const personHeader = phonePeople ? (
+    showPeopleCard ? (
+      peopleCard(headerPeople)
+    ) : null
   ) : (
     <div
       className={`flex min-w-0 flex-wrap items-center ${isMobile ? 'w-full justify-start gap-1.5 empty:hidden' : 'gap-2.5'}`}
@@ -350,7 +354,7 @@ export default function DashboardLayout(props) {
                     </div>
                     {!editMode && (
                       <div className="flex h-11 shrink-0 items-center gap-1.5">
-                        {showPeopleCard && statusChips}
+                        {phonePeople && statusChips}
                         <SettingsMenuControl
                           setShowConfigModal={guardedSetShowConfigModal}
                           setConfigTab={setConfigTab}
