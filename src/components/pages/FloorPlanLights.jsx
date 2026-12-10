@@ -281,18 +281,28 @@ export default function FloorPlanLights({
     });
 
   /** Where on the plan (as drawn) a pointer is; null outside the map. */
-  const pointOnMap = (event, { clamp = false } = {}) => {
+  const pointOnMap = (event, { anywhere = false } = {}) => {
     const box = mapRef.current?.getBoundingClientRect();
     if (!box?.width || !box?.height) return null;
-    let x = Math.round(((event.clientX - box.left) / box.width) * plan.width);
-    let y = Math.round(((event.clientY - box.top) / box.height) * plan.height);
-    if (clamp) {
-      x = Math.min(Math.max(x, 0), plan.width);
-      y = Math.min(Math.max(y, 0), plan.height);
-    } else if (x < 0 || y < 0 || x > plan.width || y > plan.height) {
-      return null;
-    }
+    const x = Math.round(((event.clientX - box.left) / box.width) * plan.width);
+    const y = Math.round(((event.clientY - box.top) / box.height) * plan.height);
+    if (!anywhere && (x < 0 || y < 0 || x > plan.width || y > plan.height)) return null;
     return [x, y];
+  };
+  /** @param {number[]} point */
+  const onPlan = (point) => [
+    Math.min(Math.max(point[0], 0), plan.width),
+    Math.min(Math.max(point[1], 0), plan.height),
+  ];
+  /**
+   * Where a dragged lamp lands: above the finger, then kept on the map. The
+   * finger may go past the map's edge, so the lamp can reach the rooms there.
+   */
+  const dragSpot = (event) => {
+    const finger = pointOnMap(event, { anywhere: true });
+    if (!finger) return null;
+    const spot = landing(onPlan([finger[0], finger[1] - LIFT_PX * mapScale()]));
+    return { ...spot, finger: onPlan(finger) };
   };
   /** Plan units per screen pixel of the map as drawn. */
   const mapScale = () => {
@@ -344,11 +354,10 @@ export default function FloorPlanLights({
         return;
       }
       current.moved = true;
-      const finger = pointOnMap(moveEvent, { clamp: true });
-      if (!finger) return;
-      const spot = landing([finger[0], finger[1] - LIFT_PX * mapScale()]);
+      const spot = dragSpot(moveEvent);
+      if (!spot) return;
       current.point = spot.point;
-      setDrag({ id: current.id, point: spot.point, finger, roomId: spot.roomId });
+      setDrag({ id: current.id, point: spot.point, finger: spot.finger, roomId: spot.roomId });
     };
     const onEnd = (endEvent) => {
       target.removeEventListener('pointermove', onMove);
@@ -359,10 +368,7 @@ export default function FloorPlanLights({
       setDrag(null);
       if (!current?.moved || endEvent.type === 'pointercancel') return;
       swallowClickRef.current = true;
-      const finger = pointOnMap(endEvent, { clamp: true });
-      const point = finger
-        ? landing([finger[0], finger[1] - LIFT_PX * mapScale()]).point
-        : current.point;
+      const point = dragSpot(endEvent)?.point || current.point;
       if (point) saveSpot(current.id, point);
       setSelected({ kind: 'lamp', id: current.id });
     };
