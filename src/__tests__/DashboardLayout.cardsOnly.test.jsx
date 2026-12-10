@@ -224,3 +224,30 @@ describe('DashboardLayout cards-only mode', () => {
     expect(updateCardsOnlyMode).not.toHaveBeenCalled();
   });
 });
+
+describe('DashboardLayout people on the phone', () => {
+  const people = {
+    pagesConfig: { header: ['person.adam', 'person.emma'] },
+    personStatus: (id) => <span data-testid="person-chip" key={id} />,
+    peopleCard: (ids) => <section data-testid="people-card" data-ids={ids.join(',')} />,
+  };
+
+  it('shows one people card instead of the chips on the phone', () => {
+    renderLayout({ isMobile: true, ...people });
+    expect(screen.getByTestId('people-card')).toHaveAttribute(
+      'data-ids',
+      'person.adam,person.emma'
+    );
+    expect(screen.queryByTestId('person-chip')).not.toBeInTheDocument();
+  });
+
+  it('keeps the chips on larger screens and while arranging', () => {
+    const { unmount } = renderLayout({ ...people });
+    expect(screen.getAllByTestId('person-chip')).toHaveLength(2);
+    expect(screen.queryByTestId('people-card')).not.toBeInTheDocument();
+    unmount();
+    renderLayout({ isMobile: true, editMode: true, ...people });
+    expect(screen.getAllByTestId('person-chip')).toHaveLength(2);
+    expect(screen.queryByTestId('people-card')).not.toBeInTheDocument();
+  });
+});
