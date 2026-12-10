@@ -1536,5 +1536,8 @@
   "nordpool.run.tomorrow": "明天",
   "nordpool.run.tonight": "今晚",
   "nordpool.run.delay": "延迟 {hours} 小时",
-  "nordpool.run.startNow": "立即启动"
+  "nordpool.run.startNow": "立即启动",
+  "lights.mapPicked": "{count} 盏灯",
+  "lights.mapClear": "取消选择",
+  "lights.mapPickMore": "点按更多灯具即可一起控制。"
 }
