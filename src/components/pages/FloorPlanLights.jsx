@@ -86,20 +86,21 @@ function LampDot({ lamp, plan, selected, onSelect, t }) {
       style={{
         left: pct(lamp.x, plan.width),
         top: pct(lamp.y, plan.height),
+        zIndex: selected ? 2 : 1,
       }}
     >
       <span
         aria-hidden="true"
         className="rounded-full transition-all duration-500"
         style={{
-          width: 11,
-          height: 11,
+          width: selected ? 14 : 11,
+          height: selected ? 14 : 11,
           backgroundColor: isLit ? `rgb(${color})` : 'var(--card-bg)',
           border: isLit
             ? 'none'
             : `1.5px ${isUnavailable ? 'dashed' : 'solid'} var(--text-secondary)`,
           boxShadow: [
-            selected ? '0 0 0 3px var(--bg-primary), 0 0 0 5px var(--text-primary)' : null,
+            selected ? '0 0 0 2px var(--bg-primary), 0 0 0 4.5px var(--text-primary)' : null,
             isLit ? `0 0 10px 2px rgba(${color}, 0.6)` : null,
           ]
             .filter(Boolean)
@@ -107,6 +108,16 @@ function LampDot({ lamp, plan, selected, onSelect, t }) {
           opacity: isUnavailable ? 0.4 : 1,
         }}
       />
+      {selected && (
+        <span
+          aria-hidden="true"
+          data-testid="floor-plan-lamp-name"
+          className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 rounded-full px-2 text-[11px] leading-[18px] font-semibold whitespace-nowrap"
+          style={{ backgroundColor: 'var(--text-primary)', color: 'var(--bg-primary)' }}
+        >
+          {name}
+        </span>
+      )}
     </button>
   );
 }

@@ -275,6 +275,10 @@ describe('LightsPage map view', () => {
     fireEvent.click(tak);
     expect(callService).not.toHaveBeenCalled();
     expect(tak.getAttribute('aria-pressed')).toBe('true');
+    // The picked lamp is named on the map, so it is clear which one is picked.
+    expect(screen.getAllByTestId('floor-plan-lamp-name').map((el) => el.textContent)).toEqual([
+      'Tak',
+    ]);
     const row = screen.getByTestId('light-lamp');
     fireEvent.click(within(row).getByRole('switch', { name: 'Tak: Tänd' }));
     expect(callService).toHaveBeenCalledWith('light', 'toggle', { entity_id: 'light.tak' });
@@ -284,7 +288,14 @@ describe('LightsPage map view', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Säng, Tänd' }));
     expect(screen.queryByTestId('light-lamp')).toBeNull();
     const card = screen.getByTestId('light-room');
-    expect(card.textContent).toContain('2 lampor');
+    // The card names the lamps it controls, and the map names both.
+    expect(card.textContent).toContain('Tak, Säng');
+    expect(
+      screen
+        .getAllByTestId('floor-plan-lamp-name')
+        .map((el) => el.textContent)
+        .sort()
+    ).toEqual(['Säng', 'Tak']);
     fireEvent.click(within(card).getByRole('switch'));
     expect(callService).toHaveBeenCalledWith('light', 'turn_off', {
       entity_id: ['light.tak', 'light.bed'],
