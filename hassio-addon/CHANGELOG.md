@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.153
+
+- Energy card: can read any energy sensor month by month (like the cabin heaters), and a tap shows the months before.
+
 ## 1.23.0-adam.152
 
 - New card for the cabin: humidity-controlled heating, with a switch and each room's humidity and what its heater does.
