@@ -646,7 +646,11 @@ function LightsPage({ entities, callService, conn, t }) {
     const picked = {
       id: 'map-picked',
       groupId: null,
-      name: fill(t('lights.mapPicked'), { count: lamps.length }),
+      // Up to three picked lamps are named, so it is clear which ones the card controls.
+      name:
+        lamps.length <= 3
+          ? lamps.map((lamp) => lamp.name).join(', ')
+          : fill(t('lights.mapPicked'), { count: lamps.length }),
       lights: lamps.map(({ entity, name }) => ({ entity, name })),
     };
     const summary = summarizeLightRoom(picked);
