@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.155
+
+- Energy card: the items are folded away by default (bar and legend), Visa uttag shows them; views are picked with a segmented control.
+
 ## 1.23.0-adam.154
 
 - Room cards (controls): humidity under the temperature, calmer header, devices that do not answer on one line, height fits the content, and the heater row shows humidity control instead of +/- while it runs.
