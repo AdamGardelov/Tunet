@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.151
+
+- Energy card: tap it to see what each plug draws right now, live, with the cost per hour. Tap again for the month.
+
 ## 1.23.0-adam.150
 
 - Laundry card: a bed linen reminder. When it is time to change the bed linen, a row with a Changed button shows in the laundry card.
