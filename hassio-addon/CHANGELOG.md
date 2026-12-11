@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.147
+
+- On the phone the laundry card sits right above the cat card instead of at the bottom.
+
 ## 1.23.0-adam.146
 
 - New laundry card: shows the washer and dryer while they run and when they are done (with energy and cost), with an Emptied button. Hidden when nothing runs.
