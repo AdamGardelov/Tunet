@@ -1722,5 +1722,13 @@
   "energyMonth.soFar": "{month}, hasta ahora",
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Añade contadores mensuales en los ajustes de la tarjeta",
-  "energyMonth.now": "Ahora mismo"
+  "energyMonth.now": "Ahora mismo",
+  "humidityHeat.title": "Calefacción según humedad",
+  "humidityHeat.rule": "Calienta por encima del {high} %, para por debajo del {low} %",
+  "humidityHeat.offHint": "Apagada – los radiadores mantienen 5 °C",
+  "humidityHeat.resting": "En reposo",
+  "humidityHeat.heating": "Calentando",
+  "humidityHeat.safe": "Antihielo 5°",
+  "humidityHeat.noSensor": "El sensor no responde",
+  "humidityHeat.humidity": "Humedad {value} %"
 }

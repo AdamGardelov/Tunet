@@ -1722,5 +1722,13 @@
   "energyMonth.soFar": "{month}, so far",
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Add utility meters in the card settings",
-  "energyMonth.now": "Right now"
+  "energyMonth.now": "Right now",
+  "humidityHeat.title": "Humidity-controlled heating",
+  "humidityHeat.rule": "Heats above {high} %, stops below {low} %",
+  "humidityHeat.offHint": "Off – heaters keep 5 °C",
+  "humidityHeat.resting": "Resting",
+  "humidityHeat.heating": "Heating",
+  "humidityHeat.safe": "Frost guard 5°",
+  "humidityHeat.noSensor": "Sensor not responding",
+  "humidityHeat.humidity": "Humidity {value} %"
 }
