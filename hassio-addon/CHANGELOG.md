@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.152
+
+- New card for the cabin: humidity-controlled heating, with a switch and each room's humidity and what its heater does.
+
 ## 1.23.0-adam.151
 
 - Energy card: tap it to see what each plug draws right now, live, with the cost per hour. Tap again for the month.
