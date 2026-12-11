@@ -305,12 +305,13 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
         }
 
         // The camera card (header + one row of tiles), action rows and the
-        // favourite lamps and the home tasks size themselves to their content.
+        // favourite lamps, the home tasks and the laundry size themselves to their content.
         const autoHeight =
           id.startsWith('camera_presets_') ||
           id.startsWith('action_button_') ||
           id.startsWith('favorite_lights') ||
-          id.startsWith('home_tasks');
+          id.startsWith('home_tasks') ||
+          id.startsWith('laundry');
         // The cat card keeps its usual height but may grow (litter box row).
         const growsFromBase =
           id.startsWith('medication_card_') ||

@@ -1703,5 +1703,14 @@
   "nordpool.run.tomorrow": "mañana",
   "nordpool.run.tonight": "esta noche",
   "nordpool.run.delay": "Retrasar {hours} h",
-  "nordpool.run.startNow": "Iniciar ahora"
+  "nordpool.run.startNow": "Iniciar ahora",
+  "laundry.title": "Colada",
+  "laundry.washing": "Lavando",
+  "laundry.drying": "Secando",
+  "laundry.done": "Listo – hay que vaciar",
+  "laundry.doneAt": "listo {time}",
+  "laundry.since": "desde {time}",
+  "laundry.emptied": "Vaciado",
+  "laundry.emptiedLabel": "{name} vaciado",
+  "laundry.empty": "Aparece cuando la lavadora o la secadora están en marcha"
 }

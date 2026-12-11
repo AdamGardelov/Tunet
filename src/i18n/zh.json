@@ -1539,5 +1539,14 @@
   "nordpool.run.startNow": "立即启动",
   "lights.mapPicked": "{count} 盏灯",
   "lights.mapClear": "取消选择",
-  "lights.mapPickMore": "点按更多灯具即可一起控制。"
+  "lights.mapPickMore": "点按更多灯具即可一起控制。",
+  "laundry.title": "洗衣",
+  "laundry.washing": "洗涤中",
+  "laundry.drying": "烘干中",
+  "laundry.done": "完成 – 请取出",
+  "laundry.doneAt": "完成于 {time}",
+  "laundry.since": "自 {time}",
+  "laundry.emptied": "已取出",
+  "laundry.emptiedLabel": "{name} 已取出",
+  "laundry.empty": "洗衣机或烘干机运行时显示"
 }

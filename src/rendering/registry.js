@@ -29,6 +29,7 @@ import {
   renderMedicationCard,
   renderFavoriteLightsCard,
   renderHomeTasksCard,
+  renderLaundryCard,
   renderCameraPresetCard,
   renderActionButtonCard,
 } from './cards';
@@ -67,6 +68,7 @@ export const CARD_REGISTRY = [
   { prefix: 'medication_card_', renderer: renderMedicationCard },
   { prefix: 'favorite_lights', renderer: renderFavoriteLightsCard },
   { prefix: 'home_tasks', renderer: renderHomeTasksCard },
+  { prefix: 'laundry', renderer: renderLaundryCard },
   { prefix: 'camera_presets_', renderer: renderCameraPresetCard },
   { prefix: 'action_button_', renderer: renderActionButtonCard },
 ];

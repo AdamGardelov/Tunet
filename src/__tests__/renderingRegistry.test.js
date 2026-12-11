@@ -28,6 +28,7 @@ const rendererMocks = vi.hoisted(() => ({
   renderMedicationCard: vi.fn(() => ({ renderer: 'medication' })),
   renderFavoriteLightsCard: vi.fn(() => ({ renderer: 'favoriteLights' })),
   renderHomeTasksCard: vi.fn(() => ({ renderer: 'homeTasks' })),
+  renderLaundryCard: vi.fn(() => ({ renderer: 'laundry' })),
   renderCameraPresetCard: vi.fn(() => ({ renderer: 'camera-presets' })),
   renderActionButtonCard: vi.fn(() => ({ renderer: 'action-button' })),
 }));
