@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.154
+
+- Room cards (controls): humidity under the temperature, calmer header, devices that do not answer on one line, height fits the content, and the heater row shows humidity control instead of +/- while it runs.
+
 ## 1.23.0-adam.153
 
 - Energy card: can read any energy sensor month by month (like the cabin heaters), and a tap shows the months before.
