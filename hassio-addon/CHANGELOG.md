@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.149
+
+- Lamp map: picked lamps are easy to see. They grow, get a stronger ring and their name shows on the map, and the card for several lamps names them.
+
 ## 1.23.0-adam.148
 
 - New energy card: this month's electricity use and cost per plug (washer, dryer, computer), last month's total and a bar showing what uses the most.
