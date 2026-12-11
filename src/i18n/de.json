@@ -1712,5 +1712,9 @@
   "laundry.since": "seit {time}",
   "laundry.emptied": "Ausgeräumt",
   "laundry.emptiedLabel": "{name} ausgeräumt",
-  "laundry.empty": "Erscheint, wenn Waschmaschine oder Trockner läuft"
+  "laundry.empty": "Erscheint, wenn Waschmaschine oder Trockner läuft",
+  "energyMonth.title": "Stromverbrauch",
+  "energyMonth.soFar": "{month}, bisher",
+  "energyMonth.previous": "{month}: {value}",
+  "energyMonth.empty": "Monatszähler in den Karteneinstellungen hinzufügen"
 }

@@ -1712,5 +1712,9 @@
   "laundry.since": "desde {time}",
   "laundry.emptied": "Vaciado",
   "laundry.emptiedLabel": "{name} vaciado",
-  "laundry.empty": "Aparece cuando la lavadora o la secadora están en marcha"
+  "laundry.empty": "Aparece cuando la lavadora o la secadora están en marcha",
+  "energyMonth.title": "Consumo eléctrico",
+  "energyMonth.soFar": "{month}, hasta ahora",
+  "energyMonth.previous": "{month}: {value}",
+  "energyMonth.empty": "Añade contadores mensuales en los ajustes de la tarjeta"
 }

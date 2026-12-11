@@ -1712,5 +1712,9 @@
   "laundry.since": "sedan {time}",
   "laundry.emptied": "Tömd",
   "laundry.emptiedLabel": "{name} tömd",
-  "laundry.empty": "Syns när tvättmaskinen eller torktumlaren går"
+  "laundry.empty": "Syns när tvättmaskinen eller torktumlaren går",
+  "energyMonth.title": "Elförbrukning",
+  "energyMonth.soFar": "{month}, hittills",
+  "energyMonth.previous": "{month}: {value}",
+  "energyMonth.empty": "Lägg till månadsmätare i kortets inställningar"
 }

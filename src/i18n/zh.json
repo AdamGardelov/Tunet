@@ -1548,5 +1548,9 @@
   "laundry.since": "自 {time}",
   "laundry.emptied": "已取出",
   "laundry.emptiedLabel": "{name} 已取出",
-  "laundry.empty": "洗衣机或烘干机运行时显示"
+  "laundry.empty": "洗衣机或烘干机运行时显示",
+  "energyMonth.title": "用电量",
+  "energyMonth.soFar": "{month}，截至目前",
+  "energyMonth.previous": "{month}：{value}",
+  "energyMonth.empty": "在卡片设置中添加月度电表"
 }

@@ -1712,5 +1712,9 @@
   "laundry.since": "since {time}",
   "laundry.emptied": "Emptied",
   "laundry.emptiedLabel": "{name} emptied",
-  "laundry.empty": "Shows when the washer or dryer is running"
+  "laundry.empty": "Shows when the washer or dryer is running",
+  "energyMonth.title": "Energy use",
+  "energyMonth.soFar": "{month}, so far",
+  "energyMonth.previous": "{month}: {value}",
+  "energyMonth.empty": "Add utility meters in the card settings"
 }
