@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import { Zap } from '../../icons';
+import { ChevronDown, Zap } from '../../icons';
 import { getStatistics } from '../../services/haClient';
 import { formatDecimal } from '../../utils/laundry';
 
@@ -167,14 +167,22 @@ function EnergyMonthCard({
 
   // A tap on the card switches between this month and what each item draws
   // now, or, without power sensors, the months before.
-  const [live, setLive] = useState(false);
+  const [view, setView] = useState('month');
+  // The list of items is folded away by default: the bar and its legend show
+  // the split, a tap on "Visa uttag" shows each item.
+  const [open, setOpen] = useState(false);
   const liveRows = energyLiveRows(entities, items);
   const hasLive = liveRows.some((row) => row.watts !== null);
   const historyRows = energyHistoryRows(items, monthly);
   const hasHistory = !hasLive && wantsHistory && historyRows.length > 0;
-  const canTap = !editMode && (hasLive || hasHistory);
-  const showLive = live && hasLive && !editMode;
-  const showHistory = live && hasHistory && !editMode;
+  const views = ['month', ...(hasLive ? ['live'] : []), ...(hasHistory ? ['history'] : [])];
+  const showLive = view === 'live' && hasLive && !editMode;
+  const showHistory = view === 'history' && hasHistory && !editMode;
+  const viewLabel = {
+    month: t('energyMonth.viewMonth'),
+    live: t('energyMonth.now'),
+    history: t('energyMonth.byMonth'),
+  };
   const maxMonth = historyRows.reduce((max, month) => Math.max(max, month.total), 0);
   const monthLabel = (start) => {
     const date = new Date(start);
@@ -184,9 +192,43 @@ function EnergyMonthCard({
   const totalWatts = liveRows.reduce((sum, row) => sum + (row.watts || 0), 0);
   const watts = (value) => `${Math.round(value).toLocaleString(locale || 'sv-SE')} W`;
   const perHour = (value) => `${formatDecimal((value / 1000) * price, locale)} ${currency}/h`;
-  const toggle = () => {
-    if (canTap) setLive((value) => !value);
-  };
+  const foldable = !editMode && rows.length > 1;
+  const listShown = !foldable || open;
+  const legend = (list) => (
+    <div className="flex flex-wrap gap-x-3 gap-y-1.5" data-testid="energy-legend">
+      {list.map((row) => (
+        <span
+          key={row.entityId}
+          className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]"
+        >
+          <span
+            className="h-2 w-2 shrink-0 rounded-[2px]"
+            style={{ backgroundColor: row.color }}
+            aria-hidden="true"
+          />
+          {row.name}
+        </span>
+      ))}
+    </div>
+  );
+  const foldButton = foldable && (
+    <button
+      type="button"
+      data-testid="energy-fold"
+      aria-expanded={open}
+      onClick={(event) => {
+        event.stopPropagation();
+        setOpen((value) => !value);
+      }}
+      className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] text-[13px] font-semibold text-[var(--text-secondary)] transition-transform active:scale-[0.98]"
+    >
+      {open ? t('energyMonth.showLess') : t('energyMonth.showItems')}
+      <ChevronDown
+        className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`}
+        aria-hidden="true"
+      />
+    </button>
+  );
 
   const title = settings?.title || t('energyMonth.title');
 
@@ -199,17 +241,7 @@ function EnergyMonthCard({
       data-testid="energy-month-card"
       data-view={showLive ? 'live' : showHistory ? 'history' : 'month'}
       aria-label={title}
-      role={canTap ? 'button' : undefined}
-      tabIndex={canTap ? 0 : undefined}
-      aria-pressed={canTap ? live : undefined}
-      onClick={toggle}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          toggle();
-        }
-      }}
-      className={`relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 font-sans ${editMode ? 'cursor-move' : canTap ? 'cursor-pointer transition-transform active:scale-[0.99]' : ''}`}
+      className={`relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 font-sans ${editMode ? 'cursor-move' : ''}`}
       style={cardStyle}
     >
       {controls}
@@ -270,6 +302,36 @@ function EnergyMonthCard({
           </span>
         )}
       </div>
+      {!editMode && views.length > 1 && (
+        <div
+          role="group"
+          aria-label={title}
+          className="flex self-start rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] p-0.5"
+        >
+          {views.map((name) => {
+            const active = (showLive ? 'live' : showHistory ? 'history' : 'month') === name;
+            return (
+              <button
+                key={name}
+                type="button"
+                data-testid={`energy-view-${name}`}
+                aria-pressed={active}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setView(name);
+                }}
+                className={`min-h-8 rounded-full px-3 text-xs font-semibold transition-colors ${
+                  active
+                    ? 'bg-[var(--glass-bg-hover)] text-[var(--text-primary)]'
+                    : 'text-[var(--text-secondary)]'
+                }`}
+              >
+                {viewLabel[name]}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {showHistory ? (
         <ul className="flex flex-col gap-2.5" data-testid="energy-history">
           {historyRows.map((month) => (
@@ -335,32 +397,36 @@ function EnergyMonthCard({
                 ))}
             </div>
           )}
-          <ul className="flex flex-col gap-2">
-            {liveRows.map((row) => (
-              <li
-                key={row.entityId}
-                data-testid="energy-live-row"
-                className="flex items-center gap-2.5"
-              >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
-                  style={{ backgroundColor: row.color }}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-primary)]">
-                  {row.name}
-                </span>
-                {hasPrice && row.watts !== null && (
-                  <span className="text-xs text-[var(--text-muted)] tabular-nums">
-                    {perHour(row.watts)}
+          {!listShown && legend(liveRows)}
+          {listShown && (
+            <ul className="flex flex-col gap-2">
+              {liveRows.map((row) => (
+                <li
+                  key={row.entityId}
+                  data-testid="energy-live-row"
+                  className="flex items-center gap-2.5"
+                >
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                    style={{ backgroundColor: row.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {row.name}
                   </span>
-                )}
-                <span className="w-[4.75rem] text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">
-                  {row.watts === null ? '–' : watts(row.watts)}
-                </span>
-              </li>
-            ))}
-          </ul>
+                  {hasPrice && row.watts !== null && (
+                    <span className="text-xs text-[var(--text-muted)] tabular-nums">
+                      {perHour(row.watts)}
+                    </span>
+                  )}
+                  <span className="w-[4.75rem] text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                    {row.watts === null ? '–' : watts(row.watts)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {foldButton}
         </>
       ) : rows.length === 0 ? (
         <p className="text-sm text-[var(--text-muted)]">{t('energyMonth.empty')}</p>
@@ -383,32 +449,36 @@ function EnergyMonthCard({
                 ))}
             </div>
           )}
-          <ul className="flex flex-col gap-2">
-            {rows.map((row) => (
-              <li
-                key={row.entityId}
-                data-testid="energy-month-row"
-                className="flex items-center gap-2.5"
-              >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
-                  style={{ backgroundColor: row.color }}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-primary)]">
-                  {row.name}
-                </span>
-                <span className="text-xs text-[var(--text-muted)] tabular-nums">
-                  {energy(row.kwh)}
-                </span>
-                {hasPrice && (
-                  <span className="w-[4.75rem] text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">
-                    {money(row.kwh)}
+          {!listShown && legend(rows)}
+          {listShown && (
+            <ul className="flex flex-col gap-2">
+              {rows.map((row) => (
+                <li
+                  key={row.entityId}
+                  data-testid="energy-month-row"
+                  className="flex items-center gap-2.5"
+                >
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                    style={{ backgroundColor: row.color }}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-primary)]">
+                    {row.name}
                   </span>
-                )}
-              </li>
-            ))}
-          </ul>
+                  <span className="text-xs text-[var(--text-muted)] tabular-nums">
+                    {energy(row.kwh)}
+                  </span>
+                  {hasPrice && (
+                    <span className="w-[4.75rem] text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                      {money(row.kwh)}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {foldButton}
         </>
       )}
     </section>
