@@ -1723,6 +1723,7 @@
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Monatszähler in den Karteneinstellungen hinzufügen",
   "energyMonth.now": "Gerade jetzt",
+  "energyMonth.byMonth": "Monat für Monat",
   "humidityHeat.title": "Feuchtegesteuerte Heizung",
   "humidityHeat.rule": "Heizt über {high} %, stoppt unter {low} %",
   "humidityHeat.offHint": "Aus – Heizkörper halten 5 °C",

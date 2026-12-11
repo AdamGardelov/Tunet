@@ -1723,6 +1723,7 @@
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Legg til månedsmålere i kortinnstillingene",
   "energyMonth.now": "Akkurat nå",
+  "energyMonth.byMonth": "Måned for måned",
   "humidityHeat.title": "Fuktstyrt varme",
   "humidityHeat.rule": "Varmer over {high} %, stopper under {low} %",
   "humidityHeat.offHint": "Av – ovnene holder 5 °C",

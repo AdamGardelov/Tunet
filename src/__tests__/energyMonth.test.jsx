@@ -1,8 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import EnergyMonthCard, {
+  energyHistoryRows,
   energyLiveRows,
   energyMonthRows,
+  loadMonthlyEnergy,
 } from '../components/cards/EnergyMonthCard';
 
 const sv = {
@@ -11,6 +13,7 @@ const sv = {
   'energyMonth.previous': '{month}: {value}',
   'energyMonth.empty': 'Lägg till månadsmätare i kortets inställningar',
   'energyMonth.now': 'Just nu',
+  'energyMonth.byMonth': 'Månad för månad',
 };
 const t = (key) => sv[key] ?? key;
 
@@ -129,5 +132,78 @@ describe('energy right now', () => {
     expect(card.getAttribute('role')).toBeNull();
     fireEvent.click(card);
     expect(card.getAttribute('data-view')).toBe('month');
+  });
+});
+
+describe('energy month by month', () => {
+  const month = (y, m) => new Date(y, m, 1).getTime();
+  const stats = {
+    'sensor.kok_energi': [
+      { start: month(2026, 9), change: 120 },
+      { start: month(2026, 10), change: 119.5 },
+      { start: month(2026, 11), change: 31.5 },
+    ],
+    'sensor.sovrum_energi': [
+      { start: month(2026, 9), change: 80 },
+      { start: month(2026, 10), change: 155 },
+      { start: month(2026, 11), change: 38.8 },
+    ],
+  };
+  const conn = {
+    sendMessagePromise: vi.fn(async (message) => ({
+      [message.statistic_ids[0]]: stats[message.statistic_ids[0]] || [],
+    })),
+  };
+  const cabinItems = [
+    { entityId: 'sensor.kok_energi', name: 'Kök' },
+    { entityId: 'sensor.sovrum_energi', name: 'Stora sovrummet' },
+  ];
+
+  it('reads each month from the statistics', async () => {
+    const monthly = await loadMonthlyEnergy(conn, cabinItems, new Date(DEC));
+    expect(conn.sendMessagePromise).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'recorder/statistics_during_period', period: 'month' })
+    );
+    expect(monthly['sensor.kok_energi'][month(2026, 10)]).toBe(119.5);
+    expect(energyHistoryRows(cabinItems, monthly).map((row) => row.total)).toEqual([
+      70.3, 274.5, 200,
+    ]);
+    const rows = energyMonthRows({}, cabinItems, monthly, new Date(DEC));
+    expect(rows.map((row) => [row.name, row.kwh, row.lastKwh])).toEqual([
+      ['Stora sovrummet', 38.8, 155],
+      ['Kök', 31.5, 119.5],
+    ]);
+  });
+
+  it('shows the months on a tap', async () => {
+    render(
+      <EnergyMonthCard
+        cardId="e"
+        entities={{}}
+        conn={conn}
+        settings={{
+          title: 'Element i stugan',
+          source: 'statistics',
+          items: cabinItems,
+          pricePerKwh: 3.4,
+        }}
+        t={t}
+        now={DEC}
+      />
+    );
+    const card = await screen.findByTestId('energy-month-card');
+    expect(screen.getByText('Element i stugan')).toBeTruthy();
+    // 70.3 kWh × 3.40 = 239.02
+    expect(screen.getByText(/239,02/)).toBeTruthy();
+    fireEvent.click(card);
+    await waitFor(() => expect(card.getAttribute('data-view')).toBe('history'));
+    expect(screen.getByText('Månad för månad')).toBeTruthy();
+    expect(
+      screen.getAllByTestId('energy-history-row').map((row) => row.textContent.replace(/\s/g, ' '))
+    ).toEqual([
+      'December70,3 kWh239,02 kr',
+      'November274,5 kWh933,30 kr',
+      'Oktober200 kWh680,00 kr',
+    ]);
   });
 });

@@ -1723,6 +1723,7 @@
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Add utility meters in the card settings",
   "energyMonth.now": "Right now",
+  "energyMonth.byMonth": "Month by month",
   "humidityHeat.title": "Humidity-controlled heating",
   "humidityHeat.rule": "Heats above {high} %, stops below {low} %",
   "humidityHeat.offHint": "Off – heaters keep 5 °C",

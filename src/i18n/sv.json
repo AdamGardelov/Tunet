@@ -1723,6 +1723,7 @@
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Lägg till månadsmätare i kortets inställningar",
   "energyMonth.now": "Just nu",
+  "energyMonth.byMonth": "Månad för månad",
   "humidityHeat.title": "Fuktstyrd värme",
   "humidityHeat.rule": "Värmer över {high} %, slutar under {low} %",
   "humidityHeat.offHint": "Av – elementen håller 5 °C",
