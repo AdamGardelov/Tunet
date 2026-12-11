@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.148
+
+- New energy card: this month's electricity use and cost per plug (washer, dryer, computer), last month's total and a bar showing what uses the most.
+
 ## 1.23.0-adam.147
 
 - On the phone the laundry card sits right above the cat card instead of at the bottom.
