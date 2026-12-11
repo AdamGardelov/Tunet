@@ -1,5 +1,6 @@
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Zap } from '../../icons';
+import { getStatistics } from '../../services/haClient';
 import { formatDecimal } from '../../utils/laundry';
 
 // Calm, distinct colours for the bar; picked in order of the items.
@@ -16,17 +17,77 @@ const monthName = (date, locale) => {
   return name.charAt(0).toUpperCase() + name.slice(1);
 };
 
+/** Start of the month `offset` months from the month of `date`, in ms. */
+const monthStart = (date, offset = 0) =>
+  new Date(date.getFullYear(), date.getMonth() + offset, 1).getTime();
+
 /**
- * This month's energy per meter (Home Assistant utility meters with a
- * monthly cycle), largest first, with the cost at a fixed price per kWh and
- * last month's total from each meter's `last_period`.
+ * Each item's use per month from Home Assistant's long-term statistics:
+ * `{ [entityId]: { [monthStartMs]: kWh } }`.
  */
-export function energyMonthRows(entities, items) {
+export async function loadMonthlyEnergy(conn, items, today = new Date(), months = 12) {
+  const start = new Date(monthStart(today, -(months - 1)));
+  const end = new Date(monthStart(today, 1));
+  const result = {};
+  await Promise.all(
+    (items || []).map(async (item) => {
+      const stats = await getStatistics(conn, {
+        start,
+        end,
+        statisticId: item.entityId,
+        period: 'month',
+      });
+      result[item.entityId] = {};
+      stats.forEach((row) => {
+        const at = typeof row.start === 'number' ? row.start : Date.parse(row.start);
+        const date = new Date(at);
+        const key = monthStart(date);
+        const change = Number(row.change);
+        if (Number.isFinite(change)) result[item.entityId][key] = Math.max(change, 0);
+      });
+    })
+  );
+  return result;
+}
+
+/**
+ * Months with any use, newest first, each with its total and each item's
+ * part, from `loadMonthlyEnergy`.
+ */
+export function energyHistoryRows(items, monthly) {
+  const months = new Set();
+  Object.values(monthly || {}).forEach((byMonth) =>
+    Object.keys(byMonth).forEach((key) => months.add(Number(key)))
+  );
+  return [...months]
+    .sort((a, b) => b - a)
+    .map((start) => {
+      const parts = (items || []).map((item, index) => ({
+        entityId: item.entityId,
+        name: item.name || item.entityId,
+        color: item.color || COLORS[index % COLORS.length],
+        kwh: monthly?.[item.entityId]?.[start] || 0,
+      }));
+      return { start, parts, total: parts.reduce((sum, part) => sum + part.kwh, 0) };
+    })
+    .filter((month) => month.total > 0);
+}
+
+/**
+ * This month's energy per meter, largest first, with the cost at a fixed
+ * price per kWh and last month's total. From Home Assistant utility meters
+ * with a monthly cycle (the state, and `last_period`), or, with `monthly`
+ * from `loadMonthlyEnergy`, from the statistics of any energy sensor.
+ */
+export function energyMonthRows(entities, items, monthly = null, today = new Date()) {
+  const thisMonth = monthStart(today);
+  const lastMonth = monthStart(today, -1);
   return (items || [])
     .map((item, index) => {
       const entity = entities?.[item.entityId];
-      const kwh = Number(entity?.state);
-      const last = Number(entity?.attributes?.last_period);
+      const byMonth = monthly?.[item.entityId];
+      const kwh = byMonth ? (byMonth[thisMonth] ?? 0) : Number(entity?.state);
+      const last = byMonth ? (byMonth[lastMonth] ?? 0) : Number(entity?.attributes?.last_period);
       return {
         ...item,
         name: item.name || entity?.attributes?.friendly_name || item.entityId,
@@ -63,47 +124,84 @@ function EnergyMonthCard({
   controls,
   cardStyle,
   editMode,
+  conn = null,
   t,
   locale = 'sv-SE',
   now = 0,
 }) {
   const items = Array.isArray(settings?.items) ? settings.items : [];
-  const rows = energyMonthRows(entities, items);
+  // `source: 'statistics'`: the items are any energy sensors, read month by
+  // month from the statistics; `history`: a tap shows the months.
+  const fromStatistics = settings?.source === 'statistics';
+  const wantsHistory = fromStatistics || Boolean(settings?.history);
+  const [monthly, setMonthly] = useState(null);
+  const itemsKey = items.map((item) => item.entityId).join(',');
+  useEffect(() => {
+    if (!wantsHistory || !conn || !itemsKey) return undefined;
+    let cancelled = false;
+    const load = () =>
+      loadMonthlyEnergy(conn, items)
+        .then((result) => {
+          if (!cancelled) setMonthly(result);
+        })
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 10 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conn, wantsHistory, itemsKey]);
+  const today = now ? new Date(now) : new Date();
+  const rows = energyMonthRows(entities, items, fromStatistics ? monthly : null, today);
   const price = Number(settings?.pricePerKwh);
   const hasPrice = Number.isFinite(price) && price > 0;
   const currency = settings?.currency || 'kr';
   const totalKwh = rows.reduce((sum, row) => sum + row.kwh, 0);
   const lastKwh = rows.reduce((sum, row) => sum + row.lastKwh, 0);
-  const today = now ? new Date(now) : new Date();
   const previous = new Date(today.getFullYear(), today.getMonth() - 1, 1);
   const money = (kwh) => `${formatDecimal(kwh * price, locale)} ${currency}`;
   const energy = (kwh) =>
     `${Number(kwh).toLocaleString(locale || 'sv-SE', { maximumFractionDigits: kwh < 10 ? 2 : 1 })} kWh`;
 
-  // A tap on the card switches between this month and what each item draws now.
+  // A tap on the card switches between this month and what each item draws
+  // now, or, without power sensors, the months before.
   const [live, setLive] = useState(false);
   const liveRows = energyLiveRows(entities, items);
   const hasLive = liveRows.some((row) => row.watts !== null);
+  const historyRows = energyHistoryRows(items, monthly);
+  const hasHistory = !hasLive && wantsHistory && historyRows.length > 0;
+  const canTap = !editMode && (hasLive || hasHistory);
   const showLive = live && hasLive && !editMode;
+  const showHistory = live && hasHistory && !editMode;
+  const maxMonth = historyRows.reduce((max, month) => Math.max(max, month.total), 0);
+  const monthLabel = (start) => {
+    const date = new Date(start);
+    const name = monthName(date, locale);
+    return date.getFullYear() === today.getFullYear() ? name : `${name} ${date.getFullYear()}`;
+  };
   const totalWatts = liveRows.reduce((sum, row) => sum + (row.watts || 0), 0);
   const watts = (value) => `${Math.round(value).toLocaleString(locale || 'sv-SE')} W`;
   const perHour = (value) => `${formatDecimal((value / 1000) * price, locale)} ${currency}/h`;
   const toggle = () => {
-    if (!editMode && hasLive) setLive((value) => !value);
+    if (canTap) setLive((value) => !value);
   };
 
-  if (rows.length === 0 && !editMode) return null;
+  const title = settings?.title || t('energyMonth.title');
+
+  if ((rows.length === 0 || (fromStatistics && !monthly)) && !editMode) return null;
 
   return (
     <section
       key={cardId}
       {...dragProps}
       data-testid="energy-month-card"
-      data-view={showLive ? 'live' : 'month'}
-      aria-label={t('energyMonth.title')}
-      role={!editMode && hasLive ? 'button' : undefined}
-      tabIndex={!editMode && hasLive ? 0 : undefined}
-      aria-pressed={!editMode && hasLive ? showLive : undefined}
+      data-view={showLive ? 'live' : showHistory ? 'history' : 'month'}
+      aria-label={title}
+      role={canTap ? 'button' : undefined}
+      tabIndex={canTap ? 0 : undefined}
+      aria-pressed={canTap ? live : undefined}
       onClick={toggle}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -111,7 +209,7 @@ function EnergyMonthCard({
           toggle();
         }
       }}
-      className={`relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 font-sans ${editMode ? 'cursor-move' : hasLive ? 'cursor-pointer transition-transform active:scale-[0.99]' : ''}`}
+      className={`relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 font-sans ${editMode ? 'cursor-move' : canTap ? 'cursor-pointer transition-transform active:scale-[0.99]' : ''}`}
       style={cardStyle}
     >
       {controls}
@@ -123,9 +221,7 @@ function EnergyMonthCard({
           <Zap className="h-[18px] w-[18px]" aria-hidden="true" />
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="text-[13px] font-semibold text-[var(--text-secondary)]">
-            {t('energyMonth.title')}
-          </span>
+          <span className="text-[13px] font-semibold text-[var(--text-secondary)]">{title}</span>
           {showLive ? (
             <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
               <span
@@ -135,6 +231,8 @@ function EnergyMonthCard({
               />
               {t('energyMonth.now')}
             </span>
+          ) : showHistory ? (
+            <span className="text-xs text-[var(--text-muted)]">{t('energyMonth.byMonth')}</span>
           ) : (
             <span className="text-xs text-[var(--text-muted)]">
               {fill(t('energyMonth.soFar'), { month: monthName(today, locale) })}
@@ -172,7 +270,49 @@ function EnergyMonthCard({
           </span>
         )}
       </div>
-      {showLive ? (
+      {showHistory ? (
+        <ul className="flex flex-col gap-2.5" data-testid="energy-history">
+          {historyRows.map((month) => (
+            <li
+              key={month.start}
+              data-testid="energy-history-row"
+              className="flex flex-col gap-1.5"
+            >
+              <span className="flex items-baseline gap-2.5">
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-primary)]">
+                  {monthLabel(month.start)}
+                </span>
+                <span className="text-xs text-[var(--text-muted)] tabular-nums">
+                  {energy(month.total)}
+                </span>
+                {hasPrice && (
+                  <span className="w-[4.75rem] text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                    {money(month.total)}
+                  </span>
+                )}
+              </span>
+              <span
+                className="flex h-2 gap-[2px] overflow-hidden rounded-full"
+                style={{ width: `${maxMonth > 0 ? (month.total / maxMonth) * 100 : 0}%` }}
+                role="img"
+                aria-label={month.parts
+                  .filter((part) => part.kwh > 0)
+                  .map((part) => `${part.name} ${energy(part.kwh)}`)
+                  .join(', ')}
+              >
+                {month.parts
+                  .filter((part) => part.kwh > 0)
+                  .map((part) => (
+                    <span
+                      key={part.entityId}
+                      style={{ flex: part.kwh, backgroundColor: part.color }}
+                    />
+                  ))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : showLive ? (
         <>
           {totalWatts > 0 && (
             <div

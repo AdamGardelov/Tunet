@@ -1723,6 +1723,7 @@
   "energyMonth.previous": "{month} : {value}",
   "energyMonth.empty": "Ajoutez des compteurs mensuels dans les réglages de la carte",
   "energyMonth.now": "En ce moment",
+  "energyMonth.byMonth": "Mois par mois",
   "humidityHeat.title": "Chauffage selon l’humidité",
   "humidityHeat.rule": "Chauffe au-dessus de {high} %, s’arrête sous {low} %",
   "humidityHeat.offHint": "Arrêt – les radiateurs gardent 5 °C",

@@ -1723,6 +1723,7 @@
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Añade contadores mensuales en los ajustes de la tarjeta",
   "energyMonth.now": "Ahora mismo",
+  "energyMonth.byMonth": "Mes a mes",
   "humidityHeat.title": "Calefacción según humedad",
   "humidityHeat.rule": "Calienta por encima del {high} %, para por debajo del {low} %",
   "humidityHeat.offHint": "Apagada – los radiadores mantienen 5 °C",
