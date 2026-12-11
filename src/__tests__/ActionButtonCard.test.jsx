@@ -124,4 +124,21 @@ describe('action button card', () => {
       'car_card_1',
     ]);
   });
+
+  it('puts the laundry card under the quick picks and above the cat card on the phone', () => {
+    const items = [
+      { id: 'quick_controls_1', placement: { row: 6, col: 1 } },
+      { id: 'car_card_1', placement: { row: 7, col: 1 } },
+      { id: 'laundry', placement: { row: 8, col: 1 } },
+      { id: 'medication_card_1', placement: { row: 9, col: 1 } },
+      { id: 'favorite_lights', placement: { row: 1, col: 1 } },
+    ];
+    expect(sortCardPlacements(items, true).map((item) => item.id)).toEqual([
+      'favorite_lights',
+      'quick_controls_1',
+      'laundry',
+      'medication_card_1',
+      'car_card_1',
+    ]);
+  });
 });
