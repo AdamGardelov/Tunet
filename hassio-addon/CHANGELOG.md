@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.150
+
+- Laundry card: a bed linen reminder. When it is time to change the bed linen, a row with a Changed button shows in the laundry card.
+
 ## 1.23.0-adam.149
 
 - Lamp map: picked lamps are easy to see. They grow, get a stronger ring and their name shows on the map, and the card for several lamps names them.
