@@ -72,7 +72,45 @@ describe('RoomCard controls layout', () => {
     expect(screen.getByTestId('room-smoke-status')).toHaveTextContent('room.smoke.ok');
     // Room name prefix is dropped from device names.
     expect(screen.getByText('Fönster')).toBeInTheDocument();
-    expect(screen.getByTestId('room-device-light.dorrlampa')).toBeDisabled();
+    // A device that does not answer is named on one line, not shown as a button.
+    expect(screen.queryByTestId('room-device-light.dorrlampa')).toBeNull();
+    expect(screen.getByTestId('room-dead-devices')).toHaveTextContent('room.notResponding');
+  });
+
+  it('shows humidity, and what the heater does while humidity control runs it', () => {
+    const t = (key) =>
+      ({
+        'room.notResponding': '{names} svarar inte',
+        'room.and': 'och',
+        'room.humidityManaged': 'Fukten styr',
+        'humidityHeat.resting': 'Vilar',
+      })[key] ?? key;
+    renderCard({
+      t,
+      entities: {
+        ...entities,
+        'light.sofflampa': { state: 'unavailable', attributes: { friendly_name: 'Sofflampa' } },
+        'sensor.vardagsrum_fukt': { state: '56.3', attributes: { device_class: 'humidity' } },
+        'climate.vardagsrum': {
+          state: 'off',
+          attributes: { current_temperature: 5, temperature: 5 },
+        },
+        'input_boolean.fukt': { state: 'on' },
+      },
+      settings: {
+        ...settings,
+        entityIds: [...settings.entityIds, 'sensor.vardagsrum_fukt'],
+        managedById: 'input_boolean.fukt',
+      },
+    });
+    expect(screen.getByTestId('room-humidity')).toHaveTextContent('56 %');
+    expect(screen.getByTestId('room-thermostat')).toHaveTextContent('Fukten styr');
+    expect(screen.getByTestId('room-managed-state')).toHaveTextContent('Vilar');
+    expect(screen.queryByRole('button', { name: 'climate.increaseTemperature' })).toBeNull();
+    expect(screen.queryByText('away.turnOn')).toBeNull();
+    expect(screen.getByTestId('room-dead-devices')).toHaveTextContent(
+      'Sofflampa och Dörrlampa svarar inte'
+    );
   });
 
   it('toggles a device and steps the thermostat target', () => {

@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Droplets,
   Flame,
   Lightbulb,
   Minus,
@@ -23,6 +24,18 @@ const TOGGLE_DOMAINS = new Set(['light', 'switch', 'fan', 'input_boolean']);
 const UNAVAILABLE_STATES = new Set(['unavailable', 'unknown']);
 
 const deviceClass = (entity) => entity?.attributes?.device_class;
+
+const fill = (template, values = {}) =>
+  Object.entries(values).reduce(
+    (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
+    template
+  );
+
+/** "A", "A och B", "A, B och C". */
+const listNames = (names, and) =>
+  names.length <= 1
+    ? names.join('')
+    : `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
 const isUnavailable = (entity) => !entity || UNAVAILABLE_STATES.has(entity.state);
 
 /**
@@ -43,6 +56,12 @@ export function resolveRoomControls(entityIds, entities, settings = {}) {
       (id) => id.startsWith('sensor.') && deviceClass(entities[id]) === 'temperature'
     ) ||
     null;
+  const humidityId =
+    (settings.humidityEntityId &&
+      entities[settings.humidityEntityId] &&
+      settings.humidityEntityId) ||
+    entityIds.find((id) => id.startsWith('sensor.') && deviceClass(entities[id]) === 'humidity') ||
+    null;
   const smokeIds = entityIds.filter(
     (id) =>
       id.startsWith('binary_sensor.') &&
@@ -51,7 +70,7 @@ export function resolveRoomControls(entityIds, entities, settings = {}) {
   const deviceIds = entityIds.filter(
     (id) => TOGGLE_DOMAINS.has(id.split('.')[0]) && entities[id] !== undefined
   );
-  return { climateId, tempId, smokeIds, deviceIds };
+  return { climateId, tempId, humidityId, smokeIds, deviceIds };
 }
 
 /** @param {any} props */
@@ -174,7 +193,7 @@ const RoomControlsCard = memo(
 
     const roomName = customNames?.[cardId] || settings?.areaName || t('room.defaultName');
     const entityIds = useMemo(() => getEffectiveRoomEntityIds(settings), [settings]);
-    const { climateId, tempId, smokeIds, deviceIds } = useMemo(
+    const { climateId, tempId, humidityId, smokeIds, deviceIds } = useMemo(
       () => resolveRoomControls(entityIds, entities, settings),
       [entityIds, entities, settings]
     );
@@ -192,6 +211,8 @@ const RoomControlsCard = memo(
       ? Number.parseFloat(tempEntity.state)
       : Number(climate?.attributes?.current_temperature);
     const hasRoomTemp = Number.isFinite(roomTempRaw);
+    const humidityRaw = humidityId ? Number.parseFloat(entities[humidityId]?.state) : NaN;
+    const hasHumidity = Number.isFinite(humidityRaw);
 
     // Thermostat
     const climateOn = climate && !isUnavailable(climate) && climate.state !== 'off';
@@ -214,6 +235,18 @@ const RoomControlsCard = memo(
       /** @type {any} */ (haConfig?.unit_system)?.temperature ||
       '°C';
     const isHeating = climate?.attributes?.hvac_action === 'heating';
+    // Run by humidity-controlled heating (`managedById` is its switch): the
+    // card shows what the heater does instead of offering to change it.
+    const managed = Boolean(
+      settings?.managedById && entities[settings.managedById]?.state === 'on'
+    );
+    const guard = Number(settings?.guardTemp) || 5;
+    const managedState =
+      climate?.state === 'heat'
+        ? Number(climate?.attributes?.temperature) > guard
+          ? 'heating'
+          : 'safe'
+        : 'resting';
 
     const stepTarget = (event, direction) => {
       event.stopPropagation();
@@ -241,17 +274,16 @@ const RoomControlsCard = memo(
 
     const smokeAlarm = smokeIds.some((id) => entities[id]?.state === 'on');
     const smokeUnavailable = smokeIds.some((id) => isUnavailable(entities[id]));
-    const devicesOn = deviceIds.filter((id) => entities[id]?.state === 'on').length;
-    const unavailableCount = deviceIds.filter((id) => isUnavailable(entities[id])).length;
+    // Devices that do not answer are named on one line instead of as buttons.
+    const liveDeviceIds = deviceIds.filter((id) => !isUnavailable(entities[id]));
+    const deadDeviceIds = deviceIds.filter((id) => isUnavailable(entities[id]));
+    const devicesOn = liveDeviceIds.filter((id) => entities[id]?.state === 'on').length;
 
     const subtitleParts = [];
-    if (deviceIds.length > 0) {
+    if (liveDeviceIds.length > 1) {
       subtitleParts.push(
-        `${devicesOn}/${deviceIds.length} ${(t('common.on') || 'on').toLowerCase()}`
+        `${devicesOn}/${liveDeviceIds.length} ${(t('common.on') || 'on').toLowerCase()}`
       );
-    }
-    if (unavailableCount > 0) {
-      subtitleParts.push(`${unavailableCount} ${(t('status.unavailable') || '').toLowerCase()}`);
     }
 
     const shortName = (entityId) => {
@@ -278,18 +310,16 @@ const RoomControlsCard = memo(
       >
         {controls}
 
-        <div className="flex items-end justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col items-start gap-1.5">
             <h3 className="truncate text-base font-semibold text-[var(--text-primary)]">
               {roomName}
             </h3>
             {subtitleParts.length > 0 && (
-              <span className="text-xs text-[var(--text-secondary)]">
+              <span className="-mt-1 text-xs text-[var(--text-secondary)]">
                 {subtitleParts.join(' · ')}
               </span>
             )}
-          </div>
-          <div className="flex shrink-0 items-end gap-2">
             {smokeIds.length > 0 && (
               <span
                 className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold ${
@@ -313,19 +343,30 @@ const RoomControlsCard = memo(
                     : t('room.smoke.ok')}
               </span>
             )}
-            {hasRoomTemp && (
-              <span className="flex flex-col items-end">
-                <span className="text-3xl leading-none font-light tracking-tight text-[var(--text-primary)] tabular-nums">
-                  {formatTemp(roomTempRaw, tempEntity ? tempUnit : climateUnit)}
+          </div>
+          {hasRoomTemp && (
+            <span className="flex shrink-0 flex-col items-end">
+              <span className="text-3xl leading-none font-light tracking-tight text-[var(--text-primary)] tabular-nums">
+                {formatTemp(roomTempRaw, tempEntity ? tempUnit : climateUnit)}
+              </span>
+              {hasHumidity ? (
+                <span
+                  className="mt-1.5 flex items-center gap-1 text-[13px] font-semibold text-[var(--status-info-fg)] tabular-nums"
+                  data-testid="room-humidity"
+                >
+                  <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
+                  {Math.round(humidityRaw)} %
                 </span>
-                {tempEntity && climate && (
+              ) : (
+                tempEntity &&
+                climate && (
                   <span className="mt-1 text-[11px] text-[var(--text-secondary)]">
                     {t('room.sensorTemp')}
                   </span>
-                )}
-              </span>
-            )}
-          </div>
+                )
+              )}
+            </span>
+          )}
         </div>
 
         {climate && (
@@ -352,16 +393,40 @@ const RoomControlsCard = memo(
               <span className="truncate text-xs text-[var(--text-secondary)]">
                 {isUnavailable(climate)
                   ? t('status.unavailable')
-                  : !climateOn
-                    ? t('climate.action.off')
-                    : `${isHeating ? t('climate.action.heating') : t('room.holding')}${
-                        Number.isFinite(climateCurrent)
-                          ? ` · ${formatTemp(climateCurrent, climateUnit)}`
-                          : ''
-                      }`}
+                  : managed
+                    ? managedState === 'heating' && Number.isFinite(target)
+                      ? `${t('room.humidityManaged')} · ${formatTemp(target, climateUnit)}`
+                      : t('room.humidityManaged')
+                    : !climateOn
+                      ? t('climate.action.off')
+                      : `${isHeating ? t('climate.action.heating') : t('room.holding')}${
+                          Number.isFinite(climateCurrent)
+                            ? ` · ${formatTemp(climateCurrent, climateUnit)}`
+                            : ''
+                        }`}
               </span>
             </span>
-            {climateOn ? (
+            {managed && !isUnavailable(climate) ? (
+              <span
+                className="mr-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
+                data-testid="room-managed-state"
+                style={
+                  managedState === 'resting'
+                    ? {
+                        color: 'var(--text-secondary)',
+                        backgroundColor: 'var(--glass-bg)',
+                        borderColor: 'var(--glass-border)',
+                      }
+                    : {
+                        color: 'var(--status-warning-fg)',
+                        backgroundColor: 'var(--status-warning-bg)',
+                        borderColor: 'var(--status-warning-border)',
+                      }
+                }
+              >
+                {t(`humidityHeat.${managedState}`)}
+              </span>
+            ) : climateOn ? (
               <>
                 <button
                   type="button"
@@ -401,9 +466,9 @@ const RoomControlsCard = memo(
           </div>
         )}
 
-        {deviceIds.length > 0 && (
+        {liveDeviceIds.length > 0 && (
           <div className="grid grid-cols-2 gap-2" data-testid="room-devices">
-            {deviceIds.map((entityId) => (
+            {liveDeviceIds.map((entityId) => (
               <DeviceButton
                 key={entityId}
                 entityId={entityId}
@@ -416,6 +481,17 @@ const RoomControlsCard = memo(
               />
             ))}
           </div>
+        )}
+
+        {deadDeviceIds.length > 0 && (
+          <p className="text-xs text-[var(--text-secondary)]" data-testid="room-dead-devices">
+            {fill(t('room.notResponding'), {
+              names: listNames(
+                deadDeviceIds.map((id) => shortName(id)),
+                t('room.and')
+              ),
+            })}
+          </p>
         )}
       </section>
     );

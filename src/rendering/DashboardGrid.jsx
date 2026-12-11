@@ -315,6 +315,7 @@ export default function DashboardGrid({ page, media, grid, cards, actions, t }) 
           id.startsWith('home_tasks') ||
           id.startsWith('laundry') ||
           id.startsWith('humidity_heat') ||
+          (id.startsWith('room_card_') && settings?.layout === 'controls') ||
           id.startsWith('energy_month');
         // The cat card keeps its usual height but may grow (litter box row).
         const growsFromBase =
