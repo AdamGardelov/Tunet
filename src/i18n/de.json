@@ -1721,5 +1721,6 @@
   "energyMonth.title": "Stromverbrauch",
   "energyMonth.soFar": "{month}, bisher",
   "energyMonth.previous": "{month}: {value}",
-  "energyMonth.empty": "Monatszähler in den Karteneinstellungen hinzufügen"
+  "energyMonth.empty": "Monatszähler in den Karteneinstellungen hinzufügen",
+  "energyMonth.now": "Gerade jetzt"
 }

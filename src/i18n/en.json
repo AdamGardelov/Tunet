@@ -1721,5 +1721,6 @@
   "energyMonth.title": "Energy use",
   "energyMonth.soFar": "{month}, so far",
   "energyMonth.previous": "{month}: {value}",
-  "energyMonth.empty": "Add utility meters in the card settings"
+  "energyMonth.empty": "Add utility meters in the card settings",
+  "energyMonth.now": "Right now"
 }

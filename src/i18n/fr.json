@@ -1721,5 +1721,6 @@
   "energyMonth.title": "Consommation",
   "energyMonth.soFar": "{month}, à ce jour",
   "energyMonth.previous": "{month} : {value}",
-  "energyMonth.empty": "Ajoutez des compteurs mensuels dans les réglages de la carte"
+  "energyMonth.empty": "Ajoutez des compteurs mensuels dans les réglages de la carte",
+  "energyMonth.now": "En ce moment"
 }

@@ -1721,5 +1721,6 @@
   "energyMonth.title": "Consumo eléctrico",
   "energyMonth.soFar": "{month}, hasta ahora",
   "energyMonth.previous": "{month}: {value}",
-  "energyMonth.empty": "Añade contadores mensuales en los ajustes de la tarjeta"
+  "energyMonth.empty": "Añade contadores mensuales en los ajustes de la tarjeta",
+  "energyMonth.now": "Ahora mismo"
 }
