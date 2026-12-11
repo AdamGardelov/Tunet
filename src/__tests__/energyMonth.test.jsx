@@ -64,6 +64,11 @@ describe('energy month', () => {
     expect(screen.getByText(/139,26/)).toBeTruthy();
     // November: 73.3 kWh × 2.20 = 161.26
     expect(screen.getByText('nov: 161,26 kr')).toBeTruthy();
+    // Folded by default: the legend names the items, a tap shows each.
+    expect(screen.queryByTestId('energy-month-row')).toBeNull();
+    expect(screen.getByTestId('energy-legend').textContent).toBe('DatorTorkTvätt');
+    fireEvent.click(screen.getByTestId('energy-fold'));
+    expect(screen.queryByTestId('energy-legend')).toBeNull();
     const rows = screen.getAllByTestId('energy-month-row');
     expect(rows.map((row) => row.textContent)).toEqual([
       'Dator36,1 kWh79,42 kr',
@@ -104,7 +109,7 @@ describe('energy right now', () => {
     ]);
   });
 
-  it('switches to right now on a tap, and back', () => {
+  it('switches to right now and back', () => {
     render(
       <EnergyMonthCard
         cardId="e"
@@ -116,21 +121,21 @@ describe('energy right now', () => {
     );
     const card = screen.getByTestId('energy-month-card');
     expect(card.getAttribute('data-view')).toBe('month');
-    fireEvent.click(card);
+    fireEvent.click(screen.getByTestId('energy-view-live'));
     expect(card.getAttribute('data-view')).toBe('live');
-    expect(screen.getByText('Just nu')).toBeTruthy();
+    expect(screen.getByTestId('energy-view-live').getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByTestId('energy-fold'));
     expect(
       screen.getAllByTestId('energy-live-row').map((row) => row.textContent.replace(/\s/g, ' '))
     ).toEqual(['Tvätt4,04 kr/h1 835 W', 'Dator0,47 kr/h212 W', 'Tork0,00 kr/h0 W']);
-    fireEvent.click(card);
+    fireEvent.click(screen.getByTestId('energy-view-month'));
     expect(card.getAttribute('data-view')).toBe('month');
   });
 
   it('stays on the month without power sensors, and in edit mode', () => {
     render(<EnergyMonthCard cardId="e" entities={entities} settings={{ items }} t={t} now={DEC} />);
     const card = screen.getByTestId('energy-month-card');
-    expect(card.getAttribute('role')).toBeNull();
-    fireEvent.click(card);
+    expect(screen.queryByTestId('energy-view-live')).toBeNull();
     expect(card.getAttribute('data-view')).toBe('month');
   });
 });
@@ -195,9 +200,9 @@ describe('energy month by month', () => {
     expect(screen.getByText('Element i stugan')).toBeTruthy();
     // 70.3 kWh × 3.40 = 239.02
     expect(screen.getByText(/239,02/)).toBeTruthy();
-    fireEvent.click(card);
+    fireEvent.click(screen.getByTestId('energy-view-history'));
     await waitFor(() => expect(card.getAttribute('data-view')).toBe('history'));
-    expect(screen.getByText('Månad för månad')).toBeTruthy();
+    expect(screen.getAllByText('Månad för månad').length).toBeGreaterThan(0);
     expect(
       screen.getAllByTestId('energy-history-row').map((row) => row.textContent.replace(/\s/g, ' '))
     ).toEqual([
