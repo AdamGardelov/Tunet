@@ -1712,5 +1712,9 @@
   "laundry.since": "siden {time}",
   "laundry.emptied": "Tømt",
   "laundry.emptiedLabel": "{name} tømt",
-  "laundry.empty": "Vises når vaskemaskinen eller tørketrommelen går"
+  "laundry.empty": "Vises når vaskemaskinen eller tørketrommelen går",
+  "energyMonth.title": "Strømforbruk",
+  "energyMonth.soFar": "{month}, så langt",
+  "energyMonth.previous": "{month}: {value}",
+  "energyMonth.empty": "Legg til månedsmålere i kortinnstillingene"
 }

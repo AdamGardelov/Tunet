@@ -27,6 +27,7 @@ export { default as MedicationCard } from './cards/MedicationCard';
 export { default as FavoriteLightsCard } from './cards/FavoriteLightsCard';
 export { default as HomeTasksCard } from './cards/HomeTasksCard';
 export { default as LaundryCard } from './cards/LaundryCard';
+export { default as EnergyMonthCard } from './cards/EnergyMonthCard';
 export { default as QuickControlsCard } from './cards/QuickControlsCard';
 export { default as CameraPresetCard } from './cards/CameraPresetCard';
 export { default as ActionButtonCard } from './cards/ActionButtonCard';

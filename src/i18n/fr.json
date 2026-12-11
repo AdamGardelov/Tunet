@@ -1712,5 +1712,9 @@
   "laundry.since": "depuis {time}",
   "laundry.emptied": "Vidé",
   "laundry.emptiedLabel": "{name} vidé",
-  "laundry.empty": "S'affiche quand le lave-linge ou le sèche-linge tourne"
+  "laundry.empty": "S'affiche quand le lave-linge ou le sèche-linge tourne",
+  "energyMonth.title": "Consommation",
+  "energyMonth.soFar": "{month}, à ce jour",
+  "energyMonth.previous": "{month} : {value}",
+  "energyMonth.empty": "Ajoutez des compteurs mensuels dans les réglages de la carte"
 }
