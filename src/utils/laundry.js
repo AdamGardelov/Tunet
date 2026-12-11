@@ -30,7 +30,7 @@ export function discoverLaundryMachines(entities) {
     });
 }
 
-const timeOf = (entity) => {
+export const timeOf = (entity) => {
   if (!entity) return null;
   const stamp = Number(entity.attributes?.timestamp);
   if (Number.isFinite(stamp) && stamp > 0) return stamp * 1000;
@@ -74,3 +74,23 @@ export const formatClock = (ms) => {
 /** "0,94" with the locale's decimal sign. */
 export const formatDecimal = (value, locale = 'sv-SE') =>
   Number(value).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/**
+ * The bed linen reminder: `lastEntityId` is when the linen was last changed,
+ * `dueEntityId` when the next change is due (both input_datetime helpers).
+ * Due once that time has passed.
+ */
+export function bedLinenStatus(entities, bedLinen, now = Date.now()) {
+  if (!bedLinen?.dueEntityId) return null;
+  const dueAt = timeOf(entities?.[bedLinen.dueEntityId]);
+  if (dueAt === null) return null;
+  return {
+    dueAt,
+    lastAt: bedLinen.lastEntityId ? timeOf(entities?.[bedLinen.lastEntityId]) : null,
+    due: now >= dueAt,
+  };
+}
+
+/** "4 dec" in the given locale. */
+export const formatShortDate = (ms, locale = 'sv-SE') =>
+  new Date(ms).toLocaleDateString(locale, { day: 'numeric', month: 'short' }).replace('.', '');

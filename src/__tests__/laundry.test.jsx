@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import LaundryCard from '../components/cards/LaundryCard';
 import { callService } from '../services/haClient';
-import { discoverLaundryMachines, formatDuration, laundryStatus } from '../utils/laundry';
+import {
+  bedLinenStatus,
+  discoverLaundryMachines,
+  formatDuration,
+  laundryStatus,
+} from '../utils/laundry';
 
 vi.mock('../services/haClient', () => ({ callService: vi.fn(() => Promise.resolve()) }));
 
@@ -16,6 +21,11 @@ const sv = {
   'laundry.emptied': 'Tömd',
   'laundry.emptiedLabel': '{name} tömd',
   'laundry.empty': 'Syns när tvättmaskinen eller torktumlaren går',
+  'laundry.bedLinen': 'Sängkläder',
+  'laundry.bedLinenDue': 'Dags att byta',
+  'laundry.bedLinenChanged': 'Bytt',
+  'laundry.bedLinenChangedLabel': 'Sängkläderna bytta',
+  'laundry.bedLinenLast': 'bytta {date}',
 };
 const t = (key) => sv[key] ?? key;
 
@@ -110,5 +120,51 @@ describe('LaundryCard', () => {
   it('shows a hint in edit mode when nothing runs', () => {
     renderCard(machine('tvattmaskin', 'Tvättmaskin', 'idle'), { editMode: true });
     expect(screen.getByText('Syns när tvättmaskinen eller torktumlaren går')).toBeTruthy();
+  });
+});
+
+describe('bed linen reminder', () => {
+  const DAY = 24 * 3600 * 1000;
+  const bedLinen = {
+    lastEntityId: 'input_datetime.sangklader_bytta',
+    dueEntityId: 'input_datetime.sangklader_nasta',
+    scriptId: 'script.sangklader_bytta',
+  };
+  const linen = (last, due) => ({
+    'input_datetime.sangklader_bytta': { state: 'x', attributes: { timestamp: last / 1000 } },
+    'input_datetime.sangklader_nasta': { state: 'x', attributes: { timestamp: due / 1000 } },
+  });
+
+  it('is due once the due time has passed', () => {
+    const now = at(9, 0);
+    expect(bedLinenStatus(linen(now - 7 * DAY, now - 60000), bedLinen, now).due).toBe(true);
+    expect(bedLinenStatus(linen(now - 6 * DAY, now + DAY), bedLinen, now).due).toBe(false);
+    expect(bedLinenStatus({}, bedLinen, now)).toBeNull();
+    expect(bedLinenStatus(linen(now, now), undefined, now)).toBeNull();
+  });
+
+  it('shows a row when due, even with both machines idle, and marks it changed', () => {
+    const now = Date.now();
+    const entities = {
+      ...machine('tvattmaskin', 'Tvättmaskin', 'idle'),
+      ...linen(now - 7 * DAY, now - 60000),
+    };
+    renderCard(entities, { settings: { bedLinen } });
+    const row = screen.getByTestId('laundry-bed-linen');
+    expect(row.textContent).toContain('Sängkläder');
+    expect(row.textContent).toContain('Dags att byta');
+    expect(row.textContent).toContain('bytta ');
+    fireEvent.click(screen.getByRole('button', { name: 'Sängkläderna bytta' }));
+    expect(callService).toHaveBeenCalledWith({}, 'script', 'sangklader_bytta', {});
+    expect(screen.queryByTestId('laundry-card')).toBeNull();
+  });
+
+  it('stays hidden until it is due', () => {
+    const now = Date.now();
+    renderCard(
+      { ...machine('tvattmaskin', 'Tvättmaskin', 'idle'), ...linen(now - DAY, now + 6 * DAY) },
+      { settings: { bedLinen } }
+    );
+    expect(screen.queryByTestId('laundry-card')).toBeNull();
   });
 });

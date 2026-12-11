@@ -1,11 +1,13 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { Check, WashingMachine, Wind } from '../../icons';
+import { Bed, Check, WashingMachine, Wind } from '../../icons';
 import { callService } from '../../services/haClient';
 import {
+  bedLinenStatus,
   discoverLaundryMachines,
   formatClock,
   formatDecimal,
   formatDuration,
+  formatShortDate,
   isDryer,
   laundryStatus,
 } from '../../utils/laundry';
@@ -19,11 +21,17 @@ const fill = (template, values = {}) =>
 const TONES = {
   running: { fg: 'var(--status-info-fg)', bg: 'var(--status-info-bg)' },
   done: { fg: 'var(--status-success-fg)', bg: 'var(--status-success-bg)' },
+  reminder: {
+    fg: 'var(--status-warning-fg)',
+    bg: 'var(--status-warning-bg)',
+    border: 'var(--status-warning-border)',
+  },
 };
 
 /**
  * Washer and dryer: shows a machine while it runs and when it is done but
- * not yet emptied. Hidden when both are idle.
+ * not yet emptied, and the bed linen when it is due to be changed. Hidden
+ * when there is nothing to show.
  */
 function LaundryCard({
   cardId,
@@ -34,6 +42,7 @@ function LaundryCard({
   controls,
   cardStyle,
   editMode,
+  locale = 'sv-SE',
   t,
 }) {
   const machines = useMemo(
@@ -58,8 +67,20 @@ function LaundryCard({
   );
   const price = Number(settings?.pricePerKwh);
   const currency = settings?.currency || 'kr';
+  const bedLinen = settings?.bedLinen;
+  const linen = bedLinenStatus(entities, bedLinen, now);
+  // Changed here: hide at once, before Home Assistant answers.
+  const [changedDueAt, setChangedDueAt] = useState(null);
+  const linenDue = Boolean(linen?.due) && changedDueAt !== linen.dueAt;
 
-  if (active.length === 0 && !editMode) return null;
+  if (active.length === 0 && !linenDue && !editMode) return null;
+
+  const markChanged = () => {
+    if (!bedLinen?.scriptId) return;
+    setChangedDueAt(linen.dueAt);
+    const [domain, service] = bedLinen.scriptId.split('.');
+    callService(conn, domain, service, {}).catch(() => setChangedDueAt(null));
+  };
 
   const markEmptied = (machine) => {
     setEmptied((prev) => ({ ...prev, [machine.id]: machine.doneAt }));
@@ -85,7 +106,7 @@ function LaundryCard({
       style={cardStyle}
     >
       {controls}
-      {active.length === 0 ? (
+      {active.length === 0 && !linenDue ? (
         <p className="py-3 text-sm text-[var(--text-muted)]">{t('laundry.empty')}</p>
       ) : (
         <ul className="flex flex-col divide-y divide-[var(--card-border)]">
@@ -169,6 +190,53 @@ function LaundryCard({
               </li>
             );
           })}
+          {linenDue && (
+            <li
+              data-testid="laundry-bed-linen"
+              className="flex min-h-[4.25rem] items-center gap-3 py-3"
+            >
+              <span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+                style={{ backgroundColor: TONES.reminder.bg, color: TONES.reminder.fg }}
+              >
+                <Bed className="h-[22px] w-[22px] stroke-[1.8px]" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] leading-tight font-semibold text-[var(--text-primary)]">
+                  {t('laundry.bedLinen')}
+                </span>
+                <span
+                  className="mt-0.5 block truncate text-[13px] leading-tight font-semibold"
+                  style={{ color: TONES.reminder.fg }}
+                >
+                  {t('laundry.bedLinenDue')}
+                </span>
+                {linen.lastAt && (
+                  <span className="mt-0.5 block truncate text-xs leading-tight text-[var(--text-muted)]">
+                    {fill(t('laundry.bedLinenLast'), {
+                      date: formatShortDate(linen.lastAt, locale),
+                    })}
+                  </span>
+                )}
+              </span>
+              {!editMode && bedLinen?.scriptId && (
+                <button
+                  type="button"
+                  onClick={markChanged}
+                  aria-label={t('laundry.bedLinenChangedLabel')}
+                  className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 text-sm font-semibold transition-colors active:scale-95"
+                  style={{
+                    color: TONES.reminder.fg,
+                    backgroundColor: TONES.reminder.bg,
+                    borderColor: TONES.reminder.border,
+                  }}
+                >
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  {t('laundry.bedLinenChanged')}
+                </button>
+              )}
+            </li>
+          )}
         </ul>
       )}
     </section>
