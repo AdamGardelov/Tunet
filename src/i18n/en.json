@@ -1703,5 +1703,14 @@
   "nordpool.run.tomorrow": "tomorrow",
   "nordpool.run.tonight": "tonight",
   "nordpool.run.delay": "Delay {hours} h",
-  "nordpool.run.startNow": "Start now"
+  "nordpool.run.startNow": "Start now",
+  "laundry.title": "Laundry",
+  "laundry.washing": "Washing",
+  "laundry.drying": "Drying",
+  "laundry.done": "Done – time to empty",
+  "laundry.doneAt": "done {time}",
+  "laundry.since": "since {time}",
+  "laundry.emptied": "Emptied",
+  "laundry.emptiedLabel": "{name} emptied",
+  "laundry.empty": "Shows when the washer or dryer is running"
 }

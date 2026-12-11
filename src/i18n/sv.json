@@ -1703,5 +1703,14 @@
   "nordpool.run.tomorrow": "i morgon",
   "nordpool.run.tonight": "i natt",
   "nordpool.run.delay": "Fördröj {hours} h",
-  "nordpool.run.startNow": "Starta nu"
+  "nordpool.run.startNow": "Starta nu",
+  "laundry.title": "Tvätt",
+  "laundry.washing": "Tvättar",
+  "laundry.drying": "Torkar",
+  "laundry.done": "Klar – dags att tömma",
+  "laundry.doneAt": "klar {time}",
+  "laundry.since": "sedan {time}",
+  "laundry.emptied": "Tömd",
+  "laundry.emptiedLabel": "{name} tömd",
+  "laundry.empty": "Syns när tvättmaskinen eller torktumlaren går"
 }

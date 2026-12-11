@@ -1703,5 +1703,14 @@
   "nordpool.run.tomorrow": "demain",
   "nordpool.run.tonight": "cette nuit",
   "nordpool.run.delay": "Différer de {hours} h",
-  "nordpool.run.startNow": "Démarrer"
+  "nordpool.run.startNow": "Démarrer",
+  "laundry.title": "Lessive",
+  "laundry.washing": "Lavage",
+  "laundry.drying": "Séchage",
+  "laundry.done": "Terminé – à vider",
+  "laundry.doneAt": "terminé {time}",
+  "laundry.since": "depuis {time}",
+  "laundry.emptied": "Vidé",
+  "laundry.emptiedLabel": "{name} vidé",
+  "laundry.empty": "S'affiche quand le lave-linge ou le sèche-linge tourne"
 }

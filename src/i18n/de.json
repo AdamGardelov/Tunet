@@ -1703,5 +1703,14 @@
   "nordpool.run.tomorrow": "morgen",
   "nordpool.run.tonight": "heute Nacht",
   "nordpool.run.delay": "{hours} h verzögern",
-  "nordpool.run.startNow": "Jetzt starten"
+  "nordpool.run.startNow": "Jetzt starten",
+  "laundry.title": "Wäsche",
+  "laundry.washing": "Wäscht",
+  "laundry.drying": "Trocknet",
+  "laundry.done": "Fertig – bitte ausräumen",
+  "laundry.doneAt": "fertig {time}",
+  "laundry.since": "seit {time}",
+  "laundry.emptied": "Ausgeräumt",
+  "laundry.emptiedLabel": "{name} ausgeräumt",
+  "laundry.empty": "Erscheint, wenn Waschmaschine oder Trockner läuft"
 }

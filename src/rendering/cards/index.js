@@ -25,5 +25,6 @@ export { renderQuickControlsCard } from './quickControlsRenderer';
 export { renderMedicationCard } from './medicationRenderer';
 export { renderFavoriteLightsCard } from './favoriteLightsRenderer';
 export { renderHomeTasksCard } from './homeTasksRenderer';
+export { renderLaundryCard } from './laundryRenderer';
 export { renderCameraPresetCard } from './cameraPresetRenderer';
 export { renderActionButtonCard } from './actionButtonRenderer';
