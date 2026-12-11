@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.146
+
+- New laundry card: shows the washer and dryer while they run and when they are done (with energy and cost), with an Emptied button. Hidden when nothing runs.
+
 ## 1.23.0-adam.145
 
 - The price card tries again when reading the prices fails, instead of waiting half an hour without its graph.
