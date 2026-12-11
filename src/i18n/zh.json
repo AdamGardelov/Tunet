@@ -1557,5 +1557,6 @@
   "energyMonth.title": "用电量",
   "energyMonth.soFar": "{month}，截至目前",
   "energyMonth.previous": "{month}：{value}",
-  "energyMonth.empty": "在卡片设置中添加月度电表"
+  "energyMonth.empty": "在卡片设置中添加月度电表",
+  "energyMonth.now": "当前"
 }

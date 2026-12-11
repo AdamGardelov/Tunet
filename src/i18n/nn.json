@@ -1721,5 +1721,6 @@
   "energyMonth.title": "Straumforbruk",
   "energyMonth.soFar": "{month}, så langt",
   "energyMonth.previous": "{month}: {value}",
-  "energyMonth.empty": "Legg til månadsmålarar i kortinnstillingane"
+  "energyMonth.empty": "Legg til månadsmålarar i kortinnstillingane",
+  "energyMonth.now": "Akkurat no"
 }

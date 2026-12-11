@@ -1,12 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import EnergyMonthCard, { energyMonthRows } from '../components/cards/EnergyMonthCard';
+import EnergyMonthCard, {
+  energyLiveRows,
+  energyMonthRows,
+} from '../components/cards/EnergyMonthCard';
 
 const sv = {
   'energyMonth.title': 'Elförbrukning',
   'energyMonth.soFar': '{month}, hittills',
   'energyMonth.previous': '{month}: {value}',
   'energyMonth.empty': 'Lägg till månadsmätare i kortets inställningar',
+  'energyMonth.now': 'Just nu',
 };
 const t = (key) => sv[key] ?? key;
 
@@ -73,5 +77,57 @@ describe('energy month', () => {
     expect(screen.queryByTestId('energy-month-card')).toBeNull();
     rerender(<EnergyMonthCard cardId="e" entities={{}} settings={{}} t={t} editMode />);
     expect(screen.getByText('Lägg till månadsmätare i kortets inställningar')).toBeTruthy();
+  });
+});
+
+describe('energy right now', () => {
+  const live = {
+    ...entities,
+    'sensor.tvatt_effekt': { state: '1835.4' },
+    'sensor.tork_effekt': { state: '0.4' },
+    'sensor.dator_effekt': { state: '212' },
+  };
+  const liveItems = [
+    { entityId: 'sensor.tvatt_manad', name: 'Tvätt', powerEntityId: 'sensor.tvatt_effekt' },
+    { entityId: 'sensor.tork_manad', name: 'Tork', powerEntityId: 'sensor.tork_effekt' },
+    { entityId: 'sensor.dator_manad', name: 'Dator', powerEntityId: 'sensor.dator_effekt' },
+  ];
+
+  it('sorts by what each draws now', () => {
+    expect(energyLiveRows(live, liveItems).map((row) => [row.name, row.watts])).toEqual([
+      ['Tvätt', 1835.4],
+      ['Dator', 212],
+      ['Tork', 0.4],
+    ]);
+  });
+
+  it('switches to right now on a tap, and back', () => {
+    render(
+      <EnergyMonthCard
+        cardId="e"
+        entities={live}
+        settings={{ items: liveItems, pricePerKwh: 2.2 }}
+        t={t}
+        now={DEC}
+      />
+    );
+    const card = screen.getByTestId('energy-month-card');
+    expect(card.getAttribute('data-view')).toBe('month');
+    fireEvent.click(card);
+    expect(card.getAttribute('data-view')).toBe('live');
+    expect(screen.getByText('Just nu')).toBeTruthy();
+    expect(
+      screen.getAllByTestId('energy-live-row').map((row) => row.textContent.replace(/\s/g, ' '))
+    ).toEqual(['Tvätt4,04 kr/h1 835 W', 'Dator0,47 kr/h212 W', 'Tork0,00 kr/h0 W']);
+    fireEvent.click(card);
+    expect(card.getAttribute('data-view')).toBe('month');
+  });
+
+  it('stays on the month without power sensors, and in edit mode', () => {
+    render(<EnergyMonthCard cardId="e" entities={entities} settings={{ items }} t={t} now={DEC} />);
+    const card = screen.getByTestId('energy-month-card');
+    expect(card.getAttribute('role')).toBeNull();
+    fireEvent.click(card);
+    expect(card.getAttribute('data-view')).toBe('month');
   });
 });

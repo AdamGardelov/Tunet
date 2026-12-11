@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Zap } from '../../icons';
 import { formatDecimal } from '../../utils/laundry';
 
@@ -39,6 +39,22 @@ export function energyMonthRows(entities, items) {
     .sort((a, b) => b.kwh - a.kwh);
 }
 
+/** What each item draws right now, in watts, largest first. */
+export function energyLiveRows(entities, items) {
+  return (items || [])
+    .map((item, index) => {
+      // `powerEntityId`: the item's power sensor, for what it draws right now.
+      const watts = Number(entities?.[item.powerEntityId]?.state);
+      return {
+        ...item,
+        name: item.name || entities?.[item.entityId]?.attributes?.friendly_name || item.entityId,
+        color: item.color || COLORS[index % COLORS.length],
+        watts: Number.isFinite(watts) ? Math.max(watts, 0) : null,
+      };
+    })
+    .sort((a, b) => (b.watts ?? -1) - (a.watts ?? -1));
+}
+
 function EnergyMonthCard({
   cardId,
   entities,
@@ -64,6 +80,18 @@ function EnergyMonthCard({
   const energy = (kwh) =>
     `${Number(kwh).toLocaleString(locale || 'sv-SE', { maximumFractionDigits: kwh < 10 ? 2 : 1 })} kWh`;
 
+  // A tap on the card switches between this month and what each item draws now.
+  const [live, setLive] = useState(false);
+  const liveRows = energyLiveRows(entities, items);
+  const hasLive = liveRows.some((row) => row.watts !== null);
+  const showLive = live && hasLive && !editMode;
+  const totalWatts = liveRows.reduce((sum, row) => sum + (row.watts || 0), 0);
+  const watts = (value) => `${Math.round(value).toLocaleString(locale || 'sv-SE')} W`;
+  const perHour = (value) => `${formatDecimal((value / 1000) * price, locale)} ${currency}/h`;
+  const toggle = () => {
+    if (!editMode && hasLive) setLive((value) => !value);
+  };
+
   if (rows.length === 0 && !editMode) return null;
 
   return (
@@ -71,8 +99,19 @@ function EnergyMonthCard({
       key={cardId}
       {...dragProps}
       data-testid="energy-month-card"
+      data-view={showLive ? 'live' : 'month'}
       aria-label={t('energyMonth.title')}
-      className={`relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 font-sans ${editMode ? 'cursor-move' : ''}`}
+      role={!editMode && hasLive ? 'button' : undefined}
+      tabIndex={!editMode && hasLive ? 0 : undefined}
+      aria-pressed={!editMode && hasLive ? showLive : undefined}
+      onClick={toggle}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggle();
+        }
+      }}
+      className={`relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 font-sans ${editMode ? 'cursor-move' : hasLive ? 'cursor-pointer transition-transform active:scale-[0.99]' : ''}`}
       style={cardStyle}
     >
       {controls}
@@ -87,26 +126,103 @@ function EnergyMonthCard({
           <span className="text-[13px] font-semibold text-[var(--text-secondary)]">
             {t('energyMonth.title')}
           </span>
-          <span className="text-xs text-[var(--text-muted)]">
-            {fill(t('energyMonth.soFar'), { month: monthName(today, locale) })}
-          </span>
-        </span>
-        <span className="ml-auto flex flex-col items-end">
-          <span className="text-[26px] leading-tight font-light text-[var(--text-primary)] tabular-nums">
-            {hasPrice ? formatDecimal(totalKwh * price, locale) : formatDecimal(totalKwh, locale)}{' '}
-            <span className="text-xs text-[var(--text-muted)]">{hasPrice ? currency : 'kWh'}</span>
-          </span>
-          {lastKwh > 0 && (
-            <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
-              {fill(t('energyMonth.previous'), {
-                month: monthName(previous, locale).slice(0, 3).toLowerCase(),
-                value: hasPrice ? money(lastKwh) : energy(lastKwh),
-              })}
+          {showLive ? (
+            <span className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+              <span
+                className="h-1.5 w-1.5 animate-pulse rounded-full"
+                style={{ backgroundColor: 'var(--status-success-fg)' }}
+                aria-hidden="true"
+              />
+              {t('energyMonth.now')}
+            </span>
+          ) : (
+            <span className="text-xs text-[var(--text-muted)]">
+              {fill(t('energyMonth.soFar'), { month: monthName(today, locale) })}
             </span>
           )}
         </span>
+        {showLive ? (
+          <span className="ml-auto flex flex-col items-end">
+            <span className="text-[26px] leading-tight font-light text-[var(--text-primary)] tabular-nums">
+              {Math.round(totalWatts).toLocaleString(locale || 'sv-SE')}{' '}
+              <span className="text-xs text-[var(--text-muted)]">W</span>
+            </span>
+            {hasPrice && (
+              <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                {perHour(totalWatts)}
+              </span>
+            )}
+          </span>
+        ) : (
+          <span className="ml-auto flex flex-col items-end">
+            <span className="text-[26px] leading-tight font-light text-[var(--text-primary)] tabular-nums">
+              {hasPrice ? formatDecimal(totalKwh * price, locale) : formatDecimal(totalKwh, locale)}{' '}
+              <span className="text-xs text-[var(--text-muted)]">
+                {hasPrice ? currency : 'kWh'}
+              </span>
+            </span>
+            {lastKwh > 0 && (
+              <span className="text-[11px] text-[var(--text-muted)] tabular-nums">
+                {fill(t('energyMonth.previous'), {
+                  month: monthName(previous, locale).slice(0, 3).toLowerCase(),
+                  value: hasPrice ? money(lastKwh) : energy(lastKwh),
+                })}
+              </span>
+            )}
+          </span>
+        )}
       </div>
-      {rows.length === 0 ? (
+      {showLive ? (
+        <>
+          {totalWatts > 0 && (
+            <div
+              role="img"
+              aria-label={liveRows
+                .filter((row) => row.watts > 0)
+                .map((row) => `${row.name} ${Math.round((row.watts / totalWatts) * 100)} %`)
+                .join(', ')}
+              className="flex h-2.5 gap-[3px] overflow-hidden rounded-full"
+              data-testid="energy-live-bar"
+            >
+              {liveRows
+                .filter((row) => row.watts > 0)
+                .map((row) => (
+                  <span
+                    key={row.entityId}
+                    className="transition-[flex-grow] duration-700"
+                    style={{ flex: row.watts, backgroundColor: row.color }}
+                  />
+                ))}
+            </div>
+          )}
+          <ul className="flex flex-col gap-2">
+            {liveRows.map((row) => (
+              <li
+                key={row.entityId}
+                data-testid="energy-live-row"
+                className="flex items-center gap-2.5"
+              >
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
+                  style={{ backgroundColor: row.color }}
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-primary)]">
+                  {row.name}
+                </span>
+                {hasPrice && row.watts !== null && (
+                  <span className="text-xs text-[var(--text-muted)] tabular-nums">
+                    {perHour(row.watts)}
+                  </span>
+                )}
+                <span className="w-[4.75rem] text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                  {row.watts === null ? '–' : watts(row.watts)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : rows.length === 0 ? (
         <p className="text-sm text-[var(--text-muted)]">{t('energyMonth.empty')}</p>
       ) : (
         <>
