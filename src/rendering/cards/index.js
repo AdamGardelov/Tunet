@@ -26,6 +26,7 @@ export { renderMedicationCard } from './medicationRenderer';
 export { renderFavoriteLightsCard } from './favoriteLightsRenderer';
 export { renderHomeTasksCard } from './homeTasksRenderer';
 export { renderLaundryCard } from './laundryRenderer';
+export { renderHumidityHeatCard } from './humidityHeatRenderer';
 export { renderEnergyMonthCard } from './energyMonthRenderer';
 export { renderCameraPresetCard } from './cameraPresetRenderer';
 export { renderActionButtonCard } from './actionButtonRenderer';

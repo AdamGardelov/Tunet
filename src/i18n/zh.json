@@ -1558,5 +1558,13 @@
   "energyMonth.soFar": "{month}，截至目前",
   "energyMonth.previous": "{month}：{value}",
   "energyMonth.empty": "在卡片设置中添加月度电表",
-  "energyMonth.now": "当前"
+  "energyMonth.now": "当前",
+  "humidityHeat.title": "湿度控制供暖",
+  "humidityHeat.rule": "高于 {high}% 时加热，低于 {low}% 时停止",
+  "humidityHeat.offHint": "关闭 – 加热器保持 5 °C",
+  "humidityHeat.resting": "待机",
+  "humidityHeat.heating": "加热中",
+  "humidityHeat.safe": "防冻 5°",
+  "humidityHeat.noSensor": "传感器无响应",
+  "humidityHeat.humidity": "湿度 {value}%"
 }

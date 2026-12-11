@@ -1722,5 +1722,13 @@
   "energyMonth.soFar": "{month}, bisher",
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Monatszähler in den Karteneinstellungen hinzufügen",
-  "energyMonth.now": "Gerade jetzt"
+  "energyMonth.now": "Gerade jetzt",
+  "humidityHeat.title": "Feuchtegesteuerte Heizung",
+  "humidityHeat.rule": "Heizt über {high} %, stoppt unter {low} %",
+  "humidityHeat.offHint": "Aus – Heizkörper halten 5 °C",
+  "humidityHeat.resting": "Ruht",
+  "humidityHeat.heating": "Heizt",
+  "humidityHeat.safe": "Frostschutz 5°",
+  "humidityHeat.noSensor": "Sensor antwortet nicht",
+  "humidityHeat.humidity": "Luftfeuchtigkeit {value} %"
 }

@@ -1722,5 +1722,13 @@
   "energyMonth.soFar": "{month}, så langt",
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Legg til månedsmålere i kortinnstillingene",
-  "energyMonth.now": "Akkurat nå"
+  "energyMonth.now": "Akkurat nå",
+  "humidityHeat.title": "Fuktstyrt varme",
+  "humidityHeat.rule": "Varmer over {high} %, stopper under {low} %",
+  "humidityHeat.offHint": "Av – ovnene holder 5 °C",
+  "humidityHeat.resting": "Hviler",
+  "humidityHeat.heating": "Varmer",
+  "humidityHeat.safe": "Frostvakt 5°",
+  "humidityHeat.noSensor": "Sensoren svarer ikke",
+  "humidityHeat.humidity": "Luftfuktighet {value} %"
 }

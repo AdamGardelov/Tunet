@@ -1722,5 +1722,13 @@
   "energyMonth.soFar": "{month}, hittills",
   "energyMonth.previous": "{month}: {value}",
   "energyMonth.empty": "Lägg till månadsmätare i kortets inställningar",
-  "energyMonth.now": "Just nu"
+  "energyMonth.now": "Just nu",
+  "humidityHeat.title": "Fuktstyrd värme",
+  "humidityHeat.rule": "Värmer över {high} %, slutar under {low} %",
+  "humidityHeat.offHint": "Av – elementen håller 5 °C",
+  "humidityHeat.resting": "Vilar",
+  "humidityHeat.heating": "Värmer",
+  "humidityHeat.safe": "Frostvakt 5°",
+  "humidityHeat.noSensor": "Givaren svarar inte",
+  "humidityHeat.humidity": "Luftfuktighet {value} %"
 }
