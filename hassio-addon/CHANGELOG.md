@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.156
+
+- Energy card: a Dygn view with the last 14 days; days without data say so instead of 0.
+
 ## 1.23.0-adam.155
 
 - Energy card: the items are folded away by default (bar and legend), Visa uttag shows them; views are picked with a segmented control.
