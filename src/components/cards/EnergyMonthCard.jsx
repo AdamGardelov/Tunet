@@ -26,8 +26,58 @@ const monthStart = (date, offset = 0) =>
  * `{ [entityId]: { [monthStartMs]: kWh } }`.
  */
 export async function loadMonthlyEnergy(conn, items, today = new Date(), months = 12) {
-  const start = new Date(monthStart(today, -(months - 1)));
-  const end = new Date(monthStart(today, 1));
+  return loadEnergy(
+    conn,
+    items,
+    new Date(monthStart(today, -(months - 1))),
+    new Date(monthStart(today, 1)),
+    'month',
+    monthStart
+  );
+}
+
+/** Start of the day `offset` days from the day of `date`, in ms. */
+const dayStart = (date, offset = 0) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset).getTime();
+
+/**
+ * Each item's use per day for the last `days` days, from the statistics:
+ * `{ [entityId]: { [dayStartMs]: kWh } }`.
+ */
+export async function loadDailyEnergy(conn, items, today = new Date(), days = 14) {
+  return loadEnergy(
+    conn,
+    items,
+    new Date(dayStart(today, -(days - 1))),
+    new Date(dayStart(today, 1)),
+    'day',
+    dayStart
+  );
+}
+
+/**
+ * Days, newest first, each with its total and each item's part, from
+ * `loadDailyEnergy`. A day without any statistics (the sensor did not
+ * report) has `total: null`.
+ */
+export function energyDayRows(items, daily, today = new Date(), days = 14) {
+  return Array.from({ length: days }, (_, index) => dayStart(today, -index)).map((start) => {
+    const parts = (items || []).map((item, index) => ({
+      entityId: item.entityId,
+      name: item.name || item.entityId,
+      color: item.color || COLORS[index % COLORS.length],
+      kwh: daily?.[item.entityId]?.[start] ?? null,
+    }));
+    const known = parts.some((part) => part.kwh !== null);
+    return {
+      start,
+      parts: parts.map((part) => ({ ...part, kwh: part.kwh || 0 })),
+      total: known ? parts.reduce((sum, part) => sum + (part.kwh || 0), 0) : null,
+    };
+  });
+}
+
+async function loadEnergy(conn, items, start, end, period, keyOf) {
   const result = {};
   await Promise.all(
     (items || []).map(async (item) => {
@@ -35,13 +85,13 @@ export async function loadMonthlyEnergy(conn, items, today = new Date(), months 
         start,
         end,
         statisticId: item.entityId,
-        period: 'month',
+        period,
       });
       result[item.entityId] = {};
       stats.forEach((row) => {
         const at = typeof row.start === 'number' ? row.start : Date.parse(row.start);
         const date = new Date(at);
-        const key = monthStart(date);
+        const key = keyOf(date);
         const change = Number(row.change);
         if (Number.isFinite(change)) result[item.entityId][key] = Math.max(change, 0);
       });
@@ -135,16 +185,23 @@ function EnergyMonthCard({
   const fromStatistics = settings?.source === 'statistics';
   const wantsHistory = fromStatistics || Boolean(settings?.history);
   const [monthly, setMonthly] = useState(null);
+  const [daily, setDaily] = useState(null);
   const itemsKey = items.map((item) => item.entityId).join(',');
   useEffect(() => {
     if (!wantsHistory || !conn || !itemsKey) return undefined;
     let cancelled = false;
-    const load = () =>
+    const load = () => {
       loadMonthlyEnergy(conn, items)
         .then((result) => {
           if (!cancelled) setMonthly(result);
         })
         .catch(() => {});
+      loadDailyEnergy(conn, items)
+        .then((result) => {
+          if (!cancelled) setDaily(result);
+        })
+        .catch(() => {});
+    };
     load();
     const timer = setInterval(load, 10 * 60 * 1000);
     return () => {
@@ -175,20 +232,44 @@ function EnergyMonthCard({
   const hasLive = liveRows.some((row) => row.watts !== null);
   const historyRows = energyHistoryRows(items, monthly);
   const hasHistory = !hasLive && wantsHistory && historyRows.length > 0;
-  const views = ['month', ...(hasLive ? ['live'] : []), ...(hasHistory ? ['history'] : [])];
+  const dayRows = daily ? energyDayRows(items, daily, today) : [];
+  const hasDays = !hasLive && wantsHistory && dayRows.some((day) => day.total !== null);
+  const views = [
+    'month',
+    ...(hasLive ? ['live'] : []),
+    ...(hasDays ? ['days'] : []),
+    ...(hasHistory ? ['history'] : []),
+  ];
   const showLive = view === 'live' && hasLive && !editMode;
   const showHistory = view === 'history' && hasHistory && !editMode;
+  const showDays = view === 'days' && hasDays && !editMode;
+  const currentView = showLive ? 'live' : showHistory ? 'history' : showDays ? 'days' : 'month';
   const viewLabel = {
     month: t('energyMonth.viewMonth'),
     live: t('energyMonth.now'),
+    days: t('energyMonth.viewDays'),
     history: t('energyMonth.byMonth'),
   };
-  const maxMonth = historyRows.reduce((max, month) => Math.max(max, month.total), 0);
   const monthLabel = (start) => {
     const date = new Date(start);
     const name = monthName(date, locale);
     return date.getFullYear() === today.getFullYear() ? name : `${name} ${date.getFullYear()}`;
   };
+  const dayLabel = (start) => {
+    if (start === dayStart(today)) return t('energyMonth.today');
+    if (start === dayStart(today, -1)) return t('energyMonth.yesterday');
+    const text = new Date(start).toLocaleDateString(locale || 'sv-SE', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+    // "tors 10 dec." → "Tors 10 dec"
+    const clean = text.replace(/\./g, '');
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  };
+  const periodRows = showDays ? dayRows : historyRows;
+  const periodLabel = showDays ? dayLabel : monthLabel;
+  const maxPeriod = periodRows.reduce((max, row) => Math.max(max, row.total || 0), 0);
   const totalWatts = liveRows.reduce((sum, row) => sum + (row.watts || 0), 0);
   const watts = (value) => `${Math.round(value).toLocaleString(locale || 'sv-SE')} W`;
   const perHour = (value) => `${formatDecimal((value / 1000) * price, locale)} ${currency}/h`;
@@ -239,7 +320,7 @@ function EnergyMonthCard({
       key={cardId}
       {...dragProps}
       data-testid="energy-month-card"
-      data-view={showLive ? 'live' : showHistory ? 'history' : 'month'}
+      data-view={currentView}
       aria-label={title}
       className={`relative flex h-full flex-col gap-3 overflow-hidden rounded-3xl border p-4 font-sans ${editMode ? 'cursor-move' : ''}`}
       style={cardStyle}
@@ -263,8 +344,10 @@ function EnergyMonthCard({
               />
               {t('energyMonth.now')}
             </span>
-          ) : showHistory ? (
-            <span className="text-xs text-[var(--text-muted)]">{t('energyMonth.byMonth')}</span>
+          ) : showHistory || showDays ? (
+            <span className="text-xs text-[var(--text-muted)]">
+              {showDays ? t('energyMonth.byDay') : t('energyMonth.byMonth')}
+            </span>
           ) : (
             <span className="text-xs text-[var(--text-muted)]">
               {fill(t('energyMonth.soFar'), { month: monthName(today, locale) })}
@@ -309,7 +392,7 @@ function EnergyMonthCard({
           className="flex self-start rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] p-0.5"
         >
           {views.map((name) => {
-            const active = (showLive ? 'live' : showHistory ? 'history' : 'month') === name;
+            const active = currentView === name;
             return (
               <button
                 key={name}
@@ -332,30 +415,43 @@ function EnergyMonthCard({
           })}
         </div>
       )}
-      {showHistory ? (
-        <ul className="flex flex-col gap-2.5" data-testid="energy-history">
-          {historyRows.map((month) => (
+      {showHistory || showDays ? (
+        <ul
+          className={`flex flex-col ${showDays ? 'gap-2' : 'gap-2.5'}`}
+          data-testid={showDays ? 'energy-days' : 'energy-history'}
+        >
+          {periodRows.map((month) => (
             <li
               key={month.start}
-              data-testid="energy-history-row"
+              data-testid={showDays ? 'energy-day-row' : 'energy-history-row'}
               className="flex flex-col gap-1.5"
             >
               <span className="flex items-baseline gap-2.5">
                 <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text-primary)]">
-                  {monthLabel(month.start)}
+                  {periodLabel(month.start)}
                 </span>
-                <span className="text-xs text-[var(--text-muted)] tabular-nums">
-                  {energy(month.total)}
-                </span>
-                {hasPrice && (
-                  <span className="w-[4.75rem] text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">
-                    {money(month.total)}
+                {month.total === null ? (
+                  <span className="text-xs text-[var(--text-muted)]">
+                    {t('energyMonth.noData')}
                   </span>
+                ) : (
+                  <>
+                    <span className="text-xs text-[var(--text-muted)] tabular-nums">
+                      {energy(month.total)}
+                    </span>
+                    {hasPrice && (
+                      <span className="w-[4.75rem] text-right text-sm font-semibold text-[var(--text-primary)] tabular-nums">
+                        {money(month.total)}
+                      </span>
+                    )}
+                  </>
                 )}
               </span>
               <span
                 className="flex h-2 gap-[2px] overflow-hidden rounded-full"
-                style={{ width: `${maxMonth > 0 ? (month.total / maxMonth) * 100 : 0}%` }}
+                style={{
+                  width: `${maxPeriod > 0 ? ((month.total || 0) / maxPeriod) * 100 : 0}%`,
+                }}
                 role="img"
                 aria-label={month.parts
                   .filter((part) => part.kwh > 0)

@@ -14,6 +14,11 @@ const sv = {
   'energyMonth.empty': 'Lägg till månadsmätare i kortets inställningar',
   'energyMonth.now': 'Just nu',
   'energyMonth.byMonth': 'Månad för månad',
+  'energyMonth.viewDays': 'Dygn',
+  'energyMonth.byDay': 'Dygn för dygn',
+  'energyMonth.today': 'I dag',
+  'energyMonth.yesterday': 'I går',
+  'energyMonth.noData': 'Ingen data',
 };
 const t = (key) => sv[key] ?? key;
 
@@ -209,6 +214,61 @@ describe('energy month by month', () => {
       'December70,3 kWh239,02 kr',
       'November274,5 kWh933,30 kr',
       'Oktober200 kWh680,00 kr',
+    ]);
+  });
+});
+
+describe('energy day by day', () => {
+  const day = (d) => new Date(2026, 11, d).getTime();
+  const daily = {
+    'sensor.kok_energi': [
+      { start: day(12), change: 0 },
+      { start: day(11), change: 9.2 },
+      { start: day(9), change: 12 },
+    ],
+    'sensor.sovrum_energi': [
+      { start: day(12), change: 0 },
+      { start: day(11), change: 12.6 },
+      { start: day(9), change: 10.4 },
+    ],
+  };
+  const conn = {
+    sendMessagePromise: vi.fn(async (message) => ({
+      [message.statistic_ids[0]]:
+        message.period === 'day'
+          ? daily[message.statistic_ids[0]] || []
+          : [{ start: new Date(2026, 11, 1).getTime(), change: 30 }],
+    })),
+  };
+  const cabinItems = [
+    { entityId: 'sensor.kok_energi', name: 'Kök' },
+    { entityId: 'sensor.sovrum_energi', name: 'Stora sovrummet' },
+  ];
+
+  it('shows each day, and days without data', async () => {
+    const now = new Date(2026, 11, 12, 10).getTime();
+    render(
+      <EnergyMonthCard
+        cardId="e"
+        entities={{}}
+        conn={conn}
+        settings={{ source: 'statistics', items: cabinItems, pricePerKwh: 2 }}
+        t={t}
+        now={now}
+      />
+    );
+    fireEvent.click(await screen.findByTestId('energy-view-days'));
+    const card = screen.getByTestId('energy-month-card');
+    expect(card.getAttribute('data-view')).toBe('days');
+    const rows = screen
+      .getAllByTestId('energy-day-row')
+      .map((row) => row.textContent.replace(/\s/g, ' '));
+    expect(rows).toHaveLength(14);
+    expect(rows.slice(0, 4)).toEqual([
+      'I dag0 kWh0,00 kr',
+      'I går21,8 kWh43,60 kr',
+      'Tors 10 decIngen data',
+      'Ons 9 dec22,4 kWh44,80 kr',
     ]);
   });
 });
