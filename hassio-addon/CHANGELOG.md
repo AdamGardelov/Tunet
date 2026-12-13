@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.160
+
+- Plants card: each plant has its own icon, with name, room, a moisture bar and its status.
+
 ## 1.23.0-adam.159
 
 - Cat card: an I morgon button next to Tömd snoozes the litter box until tomorrow.
