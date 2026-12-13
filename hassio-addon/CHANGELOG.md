@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.158
+
+- Plants card: a plant can have fixed values instead of sensors, to try the card out.
+
 ## 1.23.0-adam.157
 
 - Plants card: how many plants need something, and a tile per plant with a soil moisture ring and what it needs (water, nutrients, light).
