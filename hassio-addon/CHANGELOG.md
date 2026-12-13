@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0-adam.159
+
+- Cat card: an I morgon button next to Tömd snoozes the litter box until tomorrow.
+- Plants: an alert row for the home page that shows while a plant needs something and opens the plants page.
+
 ## 1.23.0-adam.158
 
 - Plants card: a plant can have fixed values instead of sensors, to try the card out.
