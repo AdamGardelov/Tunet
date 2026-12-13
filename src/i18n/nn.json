@@ -1759,5 +1759,8 @@
   "plants.good": "OK",
   "plants.low": "Lågt",
   "plants.empty": "Ingen planter enno",
-  "plants.moisture": "Jordfukt {value} %"
+  "plants.moisture": "Jordfukt {value} %",
+  "plants.and": "og",
+  "plants.show": "Vis",
+  "plants.showLabel": "Vis planter"
 }

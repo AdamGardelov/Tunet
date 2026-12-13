@@ -1759,5 +1759,8 @@
   "plants.good": "OK",
   "plants.low": "Low",
   "plants.empty": "No plants yet",
-  "plants.moisture": "Soil moisture {value} %"
+  "plants.moisture": "Soil moisture {value} %",
+  "plants.and": "and",
+  "plants.show": "Show",
+  "plants.showLabel": "Show plants"
 }

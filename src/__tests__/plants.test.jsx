@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import PlantsCard, { plantRows } from '../components/cards/PlantsCard';
 import sv from '../i18n/sv.json';
 
@@ -82,5 +82,36 @@ describe('plants', () => {
     render(<PlantsCard cardId="plants" entities={{}} settings={{}} t={t} />);
     expect(screen.getByText('Inga växter än')).toBeTruthy();
     expect(screen.queryAllByTestId('plant-tile')).toHaveLength(0);
+  });
+
+  it('on the home page, says what the plants need and opens the plants page', () => {
+    const onOpen = vi.fn();
+    render(
+      <PlantsCard
+        cardId="plants_home"
+        entities={entities()}
+        settings={{ layout: 'alert' }}
+        items={items}
+        onOpen={onOpen}
+        t={t}
+      />
+    );
+    expect(screen.getByText('Behöver vatten: Basilika')).toBeTruthy();
+    expect(screen.getByText('Behöver näring: Fikus')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Visa blommor' }));
+    expect(onOpen).toHaveBeenCalled();
+  });
+
+  it('on the home page, stays away while all plants do well', () => {
+    render(
+      <PlantsCard
+        cardId="plants_home"
+        entities={{}}
+        settings={{ layout: 'alert' }}
+        items={[{ name: 'Monstera', moisture: 40 }]}
+        t={t}
+      />
+    );
+    expect(screen.queryByTestId('plants-alert')).toBeNull();
   });
 });

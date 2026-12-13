@@ -13,7 +13,12 @@ const baseEntities = {
   'input_boolean.sparven_medicin_kvall': { state: 'off', attributes: {} },
 };
 
-const renderCard = (litterEntity, settings = {}) => {
+const snooze = (year, month, day) => ({
+  state: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+  attributes: { has_date: true, has_time: false, year, month, day },
+});
+
+const renderCard = (litterEntity, settings = {}, extra = {}) => {
   const callService = vi.fn().mockResolvedValue(undefined);
   render(
     <MedicationCard
@@ -23,7 +28,7 @@ const renderCard = (litterEntity, settings = {}) => {
         litterEntityId: 'input_datetime.kattlada_senast_tomd',
         ...settings,
       }}
-      entities={{ ...baseEntities, 'input_datetime.kattlada_senast_tomd': litterEntity }}
+      entities={{ ...baseEntities, 'input_datetime.kattlada_senast_tomd': litterEntity, ...extra }}
       callService={callService}
       dragProps={{}}
       controls={null}
@@ -85,6 +90,29 @@ describe('MedicationCard litter box', () => {
       'set_datetime',
       expect.objectContaining({ entity_id: 'input_datetime.kattlada_senast_tomd' })
     );
+  });
+
+  it('can be put off until tomorrow, and stays away until then', () => {
+    const settings = {
+      litterSnoozeEntityId: 'input_datetime.kattlada_snoozad_till',
+      litterSnoozeScriptId: 'script.kattlada_snooza',
+    };
+    const callService = renderCard(litter(2026, 12, 7), settings, {
+      'input_datetime.kattlada_snoozad_till': snooze(2026, 12, 9),
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Påminn om kattlådan i morgon' }));
+    expect(callService).toHaveBeenCalledWith('script', 'turn_on', {
+      entity_id: 'script.kattlada_snooza',
+    });
+  });
+
+  it('hides the litter row while it is snoozed', () => {
+    renderCard(
+      litter(2026, 12, 7),
+      { litterSnoozeEntityId: 'input_datetime.kattlada_snoozad_till' },
+      { 'input_datetime.kattlada_snoozad_till': snooze(2026, 12, 10) }
+    );
+    expect(screen.queryByTestId('medication-litter-due')).toBeNull();
   });
 
   it('shows nothing about the litter box when no helper is set', () => {

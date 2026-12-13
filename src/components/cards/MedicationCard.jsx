@@ -32,6 +32,30 @@ export const daysSinceDatetime = (entity, now) => {
   return Math.max(0, localDay(now) - localDay(date));
 };
 
+/**
+ * Whether an input_datetime holds a date after today (the litter box is
+ * snoozed until then).
+ * @param {any} entity
+ * @param {Date} now
+ */
+export const isAfterToday = (entity, now) => {
+  const attrs = entity?.attributes || {};
+  let date = null;
+  if (Number.isFinite(Number(attrs.year)) && Number(attrs.year) > 0) {
+    date = new Date(Number(attrs.year), Number(attrs.month) - 1, Number(attrs.day));
+  } else {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(entity?.state ?? ''));
+    if (match) date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  if (!date || Number.isNaN(date.getTime())) return false;
+  return localDay(date) > localDay(now);
+};
+
+const tomorrowIso = (now) => {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+};
+
 const scriptSetting = (value) =>
   typeof value === 'string' && value.startsWith('script.') ? value : null;
 
@@ -135,8 +159,22 @@ const MedicationCard = ({
     return () => clearInterval(timer);
   }, [litterEntityId]);
   const litterDays = litterEntityId ? daysSinceDatetime(entities[litterEntityId], now) : null;
-  const litterDue = Boolean(litterEntityId) && (litterDays === null || litterDays >= litterDueDays);
+  // "I morgon" puts the litter box off until tomorrow: another helper holds
+  // the date it is snoozed until.
+  const litterSnoozeEntityId =
+    typeof settings.litterSnoozeEntityId === 'string' && entities[settings.litterSnoozeEntityId]
+      ? settings.litterSnoozeEntityId
+      : null;
+  const litterSnoozeScriptId = scriptSetting(settings.litterSnoozeScriptId);
+  const litterSnoozed = litterSnoozeEntityId
+    ? isAfterToday(entities[litterSnoozeEntityId], now)
+    : false;
+  const litterDue =
+    Boolean(litterEntityId) &&
+    !litterSnoozed &&
+    (litterDays === null || litterDays >= litterDueDays);
   const litterStatus = getStatus('litter');
+  const snoozeStatus = getStatus('litterSnooze');
 
   const hasMenu = canRefill || canExtra || Boolean(litterEntityId);
 
@@ -180,6 +218,22 @@ const MedicationCard = ({
       if (ok) setRefillStep(null);
     },
     [callService, editMode, litterEntityId, litterScriptId, runAction]
+  );
+
+  const snoozeLitter = useCallback(
+    async (event) => {
+      event.stopPropagation();
+      if (editMode || !litterSnoozeEntityId) return;
+      await runAction('litterSnooze', () =>
+        litterSnoozeScriptId
+          ? callService('script', 'turn_on', { entity_id: litterSnoozeScriptId })
+          : callService('input_datetime', 'set_datetime', {
+              entity_id: litterSnoozeEntityId,
+              date: tomorrowIso(new Date()),
+            })
+      );
+    },
+    [callService, editMode, litterSnoozeEntityId, litterSnoozeScriptId, runAction]
   );
 
   const confirmRefill = useCallback(
@@ -567,6 +621,23 @@ const MedicationCard = ({
             )}
             Tömd
           </button>
+          {litterSnoozeEntityId && (
+            <button
+              type="button"
+              onClick={snoozeLitter}
+              disabled={snoozeStatus === 'pending'}
+              aria-label="Påminn om kattlådan i morgon"
+              data-testid="medication-litter-snooze"
+              className={`touch-feedback -ml-1.5 flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-[12px] font-bold active:scale-[0.97] ${
+                snoozeStatus === 'error' ? compactControlTone.error : compactControlTone.idle
+              }`}
+            >
+              {snoozeStatus !== 'idle' && (
+                <ActionFeedbackIndicator status={snoozeStatus} className="h-4 w-4" />
+              )}
+              I morgon
+            </button>
+          )}
         </div>
       )}
     </section>
