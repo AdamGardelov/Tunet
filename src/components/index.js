@@ -28,6 +28,7 @@ export { default as FavoriteLightsCard } from './cards/FavoriteLightsCard';
 export { default as HomeTasksCard } from './cards/HomeTasksCard';
 export { default as LaundryCard } from './cards/LaundryCard';
 export { default as HumidityHeatCard } from './cards/HumidityHeatCard';
+export { default as PlantsCard } from './cards/PlantsCard';
 export { default as EnergyMonthCard } from './cards/EnergyMonthCard';
 export { default as QuickControlsCard } from './cards/QuickControlsCard';
 export { default as CameraPresetCard } from './cards/CameraPresetCard';

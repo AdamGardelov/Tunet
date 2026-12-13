@@ -1742,5 +1742,22 @@
   "humidityHeat.heating": "Värmer",
   "humidityHeat.safe": "Frostvakt 5°",
   "humidityHeat.noSensor": "Givaren svarar inte",
-  "humidityHeat.humidity": "Luftfuktighet {value} %"
+  "humidityHeat.humidity": "Luftfuktighet {value} %",
+  "plants.title": "Blommor",
+  "plants.needCount": "{count} av {total} behöver något",
+  "plants.allGood": "Alla mår bra",
+  "plants.okCount": "mår bra",
+  "plants.thirsty": "Behöver vatten",
+  "plants.wet": "För blött",
+  "plants.food": "Behöver näring",
+  "plants.dark": "För mörkt",
+  "plants.battery": "Byt batteri",
+  "plants.offline": "Ingen kontakt",
+  "plants.ok": "Mår bra",
+  "plants.light": "Ljus",
+  "plants.nutrition": "Näring",
+  "plants.good": "OK",
+  "plants.low": "Lågt",
+  "plants.empty": "Inga växter än",
+  "plants.moisture": "Jordfukt {value} %"
 }

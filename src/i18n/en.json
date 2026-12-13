@@ -1742,5 +1742,22 @@
   "humidityHeat.heating": "Heating",
   "humidityHeat.safe": "Frost guard 5°",
   "humidityHeat.noSensor": "Sensor not responding",
-  "humidityHeat.humidity": "Humidity {value} %"
+  "humidityHeat.humidity": "Humidity {value} %",
+  "plants.title": "Plants",
+  "plants.needCount": "{count} of {total} need something",
+  "plants.allGood": "All doing well",
+  "plants.okCount": "doing well",
+  "plants.thirsty": "Needs water",
+  "plants.wet": "Too wet",
+  "plants.food": "Needs feeding",
+  "plants.dark": "Too dark",
+  "plants.battery": "Replace battery",
+  "plants.offline": "No contact",
+  "plants.ok": "Doing well",
+  "plants.light": "Light",
+  "plants.nutrition": "Nutrients",
+  "plants.good": "OK",
+  "plants.low": "Low",
+  "plants.empty": "No plants yet",
+  "plants.moisture": "Soil moisture {value} %"
 }

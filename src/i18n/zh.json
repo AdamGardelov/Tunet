@@ -1578,5 +1578,22 @@
   "humidityHeat.heating": "加热中",
   "humidityHeat.safe": "防冻 5°",
   "humidityHeat.noSensor": "传感器无响应",
-  "humidityHeat.humidity": "湿度 {value}%"
+  "humidityHeat.humidity": "湿度 {value}%",
+  "plants.title": "植物",
+  "plants.needCount": "{total} 株中有 {count} 株需要照顾",
+  "plants.allGood": "都很好",
+  "plants.okCount": "很好",
+  "plants.thirsty": "需要浇水",
+  "plants.wet": "太湿",
+  "plants.food": "需要施肥",
+  "plants.dark": "太暗",
+  "plants.battery": "更换电池",
+  "plants.offline": "无连接",
+  "plants.ok": "很好",
+  "plants.light": "光照",
+  "plants.nutrition": "养分",
+  "plants.good": "正常",
+  "plants.low": "偏低",
+  "plants.empty": "还没有植物",
+  "plants.moisture": "土壤湿度 {value}%"
 }

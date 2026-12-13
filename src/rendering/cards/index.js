@@ -27,6 +27,7 @@ export { renderFavoriteLightsCard } from './favoriteLightsRenderer';
 export { renderHomeTasksCard } from './homeTasksRenderer';
 export { renderLaundryCard } from './laundryRenderer';
 export { renderHumidityHeatCard } from './humidityHeatRenderer';
+export { renderPlantsCard } from './plantsRenderer';
 export { renderEnergyMonthCard } from './energyMonthRenderer';
 export { renderCameraPresetCard } from './cameraPresetRenderer';
 export { renderActionButtonCard } from './actionButtonRenderer';
