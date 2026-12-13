@@ -34,8 +34,9 @@ const toneStyle = (status) => {
   };
 };
 
-const readNumber = (entities, id) => {
-  if (!id) return undefined;
+/** A sensor's value, or a fixed one from the settings (for trying the card out). */
+const readNumber = (entities, id, fixed) => {
+  if (!id) return Number.isFinite(fixed) ? fixed : undefined;
   const value = Number(entities?.[id]?.state);
   return Number.isFinite(value) ? value : null;
 };
@@ -51,10 +52,10 @@ export function plantRows(entities, items) {
   const sunUp = sun ? sun.state === 'above_horizon' : true;
   const rows = (items || []).map((item, index) => {
     const limits = { ...DEFAULTS, ...item };
-    const moisture = readNumber(entities, item.moistureEntityId);
-    const conductivity = readNumber(entities, item.conductivityEntityId);
-    const light = readNumber(entities, item.illuminanceEntityId);
-    const battery = readNumber(entities, item.batteryEntityId);
+    const moisture = readNumber(entities, item.moistureEntityId, item.moisture);
+    const conductivity = readNumber(entities, item.conductivityEntityId, item.conductivity);
+    const light = readNumber(entities, item.illuminanceEntityId, item.illuminance);
+    const battery = readNumber(entities, item.batteryEntityId, item.battery);
     const lightOk = light == null || !sunUp ? null : light >= limits.minLight;
     const foodOk = conductivity == null ? null : conductivity >= limits.minConductivity;
     let status = 'ok';
@@ -71,9 +72,9 @@ export function plantRows(entities, items) {
       moisture,
       maxMoisture: limits.maxMoisture,
       lightOk,
-      hasLight: Boolean(item.illuminanceEntityId),
+      hasLight: light !== undefined,
       foodOk,
-      hasFood: Boolean(item.conductivityEntityId),
+      hasFood: conductivity !== undefined,
       status,
     };
   });

@@ -71,6 +71,13 @@ describe('plants', () => {
     expect(screen.getByRole('img', { name: 'Jordfukt 12 %' })).toBeTruthy();
   });
 
+  it('can show fixed values instead of sensors', () => {
+    const rows = plantRows({}, [
+      { name: 'Timjan', moisture: 30, illuminance: 20000, conductivity: 200, minLight: 3000 },
+    ]);
+    expect(rows[0]).toMatchObject({ moisture: 30, lightOk: true, foodOk: false, status: 'food' });
+  });
+
   it('says so when there are no plants yet', () => {
     render(<PlantsCard cardId="plants" entities={{}} settings={{}} t={t} />);
     expect(screen.getByText('Inga växter än')).toBeTruthy();
