@@ -78,6 +78,15 @@ describe('plants', () => {
     expect(rows[0]).toMatchObject({ moisture: 30, lightOk: true, foodOk: false, status: 'food' });
   });
 
+  it('picks an icon from the setting or the name', () => {
+    const rows = plantRows({}, [
+      { name: 'Min monstera', moisture: 40 },
+      { name: 'Okänd', moisture: 40, icon: 'timjan' },
+      { name: 'Kaktus', moisture: 40 },
+    ]);
+    expect(rows.map((row) => row.icon)).toEqual(['monstera', 'timjan', null]);
+  });
+
   it('says so when there are no plants yet', () => {
     render(<PlantsCard cardId="plants" entities={{}} settings={{}} t={t} />);
     expect(screen.getByText('Inga växter än')).toBeTruthy();
