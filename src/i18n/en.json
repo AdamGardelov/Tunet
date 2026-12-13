@@ -1751,7 +1751,7 @@
   "plants.wet": "Too wet",
   "plants.food": "Needs feeding",
   "plants.dark": "Too dark",
-  "plants.battery": "Replace battery",
+  "plants.battery": "Battery",
   "plants.offline": "No contact",
   "plants.ok": "Doing well",
   "plants.light": "Light",
@@ -1762,5 +1762,12 @@
   "plants.moisture": "Soil moisture {value} %",
   "plants.and": "and",
   "plants.show": "Show",
-  "plants.showLabel": "Show plants"
+  "plants.showLabel": "Show plants",
+  "plants.moistureLabel": "Soil moisture",
+  "plants.range": "Good: {min}–{max} %",
+  "plants.atLeast": "At least {value}",
+  "plants.night": "Night – not counted",
+  "plants.temperature": "Temperature",
+  "plants.close": "Close",
+  "plants.details": "Show details for {name}"
 }

@@ -1,4 +1,5 @@
 import { PlantsCard } from '../../components';
+import { getLocaleForLanguage } from '../../i18n';
 import { getSettings } from '../helpers';
 
 /**
@@ -7,7 +8,7 @@ import { getSettings } from '../helpers';
  * (settings.pageId).
  */
 export function renderPlantsCard(cardId, dragProps, getControls, cardStyle, settingsKey, ctx) {
-  const { entities, editMode, cardSettings, setActivePage, t } = ctx;
+  const { entities, editMode, cardSettings, setActivePage, language, t } = ctx;
   const settings = getSettings(cardSettings, settingsKey, cardId);
   const items = settings?.itemsFrom ? cardSettings?.[settings.itemsFrom]?.items : undefined;
   const onOpen =
@@ -23,6 +24,7 @@ export function renderPlantsCard(cardId, dragProps, getControls, cardStyle, sett
       cardStyle={cardStyle}
       editMode={editMode}
       onOpen={onOpen}
+      locale={getLocaleForLanguage(language)}
       t={t}
     />
   );
