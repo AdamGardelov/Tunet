@@ -1,0 +1,79 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import PlantsCard, { plantRows } from '../components/cards/PlantsCard';
+import sv from '../i18n/sv.json';
+
+const t = (key) => sv[key] ?? key;
+
+const entities = (sun = 'above_horizon') => ({
+  'sun.sun': { state: sun },
+  'sensor.monstera_moisture': { state: '41' },
+  'sensor.monstera_conductivity': { state: '700' },
+  'sensor.monstera_illuminance': { state: '2400' },
+  'sensor.basilika_moisture': { state: '12' },
+  'sensor.fikus_moisture': { state: '34' },
+  'sensor.fikus_conductivity': { state: '280' },
+  'sensor.pilea_moisture': { state: 'unavailable' },
+  'sensor.ranka_moisture': { state: '30' },
+  'sensor.ranka_illuminance': { state: '0' },
+});
+const items = [
+  {
+    name: 'Monstera',
+    room: 'Vardagsrum',
+    moistureEntityId: 'sensor.monstera_moisture',
+    conductivityEntityId: 'sensor.monstera_conductivity',
+    illuminanceEntityId: 'sensor.monstera_illuminance',
+  },
+  { name: 'Basilika', moistureEntityId: 'sensor.basilika_moisture', minMoisture: 25 },
+  {
+    name: 'Fikus',
+    moistureEntityId: 'sensor.fikus_moisture',
+    conductivityEntityId: 'sensor.fikus_conductivity',
+  },
+  { name: 'Pilea', moistureEntityId: 'sensor.pilea_moisture' },
+  {
+    name: 'Gullranka',
+    moistureEntityId: 'sensor.ranka_moisture',
+    illuminanceEntityId: 'sensor.ranka_illuminance',
+  },
+];
+
+describe('plants', () => {
+  it('puts the plants that need something first', () => {
+    expect(plantRows(entities(), items).map((row) => [row.name, row.status])).toEqual([
+      ['Basilika', 'thirsty'],
+      ['Pilea', 'offline'],
+      ['Fikus', 'food'],
+      ['Gullranka', 'dark'],
+      ['Monstera', 'ok'],
+    ]);
+  });
+
+  it('does not call a plant too dark at night', () => {
+    const ranka = plantRows(entities('below_horizon'), items).find((r) => r.name === 'Gullranka');
+    expect(ranka.status).toBe('ok');
+    expect(ranka.lightOk).toBe(null);
+  });
+
+  it('shows a tile per plant and how many need something', () => {
+    render(<PlantsCard cardId="plants" entities={entities()} settings={{ items }} t={t} />);
+    expect(screen.getByText('4 av 5 behöver något')).toBeTruthy();
+    const tiles = screen.getAllByTestId('plant-tile');
+    expect(tiles.map((tile) => tile.getAttribute('data-status'))).toEqual([
+      'thirsty',
+      'offline',
+      'food',
+      'dark',
+      'ok',
+    ]);
+    expect(screen.getByText('Behöver vatten')).toBeTruthy();
+    expect(screen.getByRole('img', { name: 'Jordfukt 12 %' })).toBeTruthy();
+  });
+
+  it('says so when there are no plants yet', () => {
+    render(<PlantsCard cardId="plants" entities={{}} settings={{}} t={t} />);
+    expect(screen.getByText('Inga växter än')).toBeTruthy();
+    expect(screen.queryAllByTestId('plant-tile')).toHaveLength(0);
+  });
+});

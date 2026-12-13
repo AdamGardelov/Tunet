@@ -1742,5 +1742,22 @@
   "humidityHeat.heating": "Varmer",
   "humidityHeat.safe": "Frostvakt 5°",
   "humidityHeat.noSensor": "Sensoren svarer ikke",
-  "humidityHeat.humidity": "Luftfuktighet {value} %"
+  "humidityHeat.humidity": "Luftfuktighet {value} %",
+  "plants.title": "Planter",
+  "plants.needCount": "{count} av {total} trenger noe",
+  "plants.allGood": "Alle har det bra",
+  "plants.okCount": "har det bra",
+  "plants.thirsty": "Trenger vann",
+  "plants.wet": "For vått",
+  "plants.food": "Trenger næring",
+  "plants.dark": "For mørkt",
+  "plants.battery": "Bytt batteri",
+  "plants.offline": "Ingen kontakt",
+  "plants.ok": "Har det bra",
+  "plants.light": "Lys",
+  "plants.nutrition": "Næring",
+  "plants.good": "OK",
+  "plants.low": "Lavt",
+  "plants.empty": "Ingen planter ennå",
+  "plants.moisture": "Jordfuktighet {value} %"
 }

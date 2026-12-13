@@ -1742,5 +1742,22 @@
   "humidityHeat.heating": "Chauffe",
   "humidityHeat.safe": "Hors-gel 5°",
   "humidityHeat.noSensor": "Le capteur ne répond pas",
-  "humidityHeat.humidity": "Humidité {value} %"
+  "humidityHeat.humidity": "Humidité {value} %",
+  "plants.title": "Plantes",
+  "plants.needCount": "{count} sur {total} ont besoin de quelque chose",
+  "plants.allGood": "Tout va bien",
+  "plants.okCount": "vont bien",
+  "plants.thirsty": "Besoin d’eau",
+  "plants.wet": "Trop humide",
+  "plants.food": "Besoin d’engrais",
+  "plants.dark": "Trop sombre",
+  "plants.battery": "Changer la pile",
+  "plants.offline": "Pas de contact",
+  "plants.ok": "Va bien",
+  "plants.light": "Lumière",
+  "plants.nutrition": "Nutriments",
+  "plants.good": "OK",
+  "plants.low": "Faible",
+  "plants.empty": "Pas encore de plantes",
+  "plants.moisture": "Humidité du sol {value} %"
 }
