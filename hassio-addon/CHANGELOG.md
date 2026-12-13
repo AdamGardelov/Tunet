@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.161
+
+- Plants card: tap a plant to see moisture and its good range, light, nutrients, temperature and battery.
+
 ## 1.23.0-adam.160
 
 - Plants card: each plant has its own icon, with name, room, a moisture bar and its status.
