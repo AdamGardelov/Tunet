@@ -1759,5 +1759,8 @@
   "plants.good": "OK",
   "plants.low": "Niedrig",
   "plants.empty": "Noch keine Pflanzen",
-  "plants.moisture": "Bodenfeuchte {value} %"
+  "plants.moisture": "Bodenfeuchte {value} %",
+  "plants.and": "und",
+  "plants.show": "Zeigen",
+  "plants.showLabel": "Pflanzen zeigen"
 }

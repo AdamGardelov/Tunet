@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Leaf, Sprout, Sun } from '../../icons';
+import { ChevronRight, Leaf, Sprout, Sun } from '../../icons';
 
 const fill = (template, values = {}) =>
   Object.entries(values).reduce(
@@ -119,15 +119,133 @@ function MoistureRing({ value, max, color, label }) {
   );
 }
 
+const joinNames = (names, and) =>
+  names.length > 1
+    ? `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`
+    : names[0];
+
+/**
+ * What the plants need, grouped by need, worst first: [{ status, names }].
+ */
+export function plantNeeds(rows) {
+  const groups = new Map();
+  rows
+    .filter((row) => row.status !== 'ok')
+    .forEach((row) => {
+      if (!groups.has(row.status)) groups.set(row.status, []);
+      groups.get(row.status).push(row.name);
+    });
+  return [...groups.entries()].map(([status, names]) => ({ status, names }));
+}
+
+/**
+ * For the home page: one row that only shows while a plant needs something,
+ * like the laundry when a machine is done. Tapping it opens the plants page.
+ */
+function PlantsAlert({ cardId, rows, title, dragProps, controls, cardStyle, editMode, onOpen, t }) {
+  const needs = plantNeeds(rows);
+  if (needs.length === 0 && !editMode) return null;
+  const [first, ...rest] = needs;
+  const tone = first ? toneStyle(first.status) : toneStyle('ok');
+  const line = (need) => `${t(`plants.${need.status}`)}: ${joinNames(need.names, t('plants.and'))}`;
+  const canOpen = Boolean(onOpen) && !editMode;
+  return (
+    <section
+      key={cardId}
+      {...dragProps}
+      data-testid="plants-alert"
+      aria-label={title}
+      className={`relative flex h-full flex-col overflow-hidden rounded-3xl border px-4 py-1 font-sans ${editMode ? 'cursor-move' : ''}`}
+      style={cardStyle}
+    >
+      {controls}
+      <div className="flex min-h-[4.25rem] items-center gap-3 py-3">
+        <span
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: tone.bg, color: tone.fg }}
+        >
+          <Leaf className="h-[22px] w-[22px] stroke-[1.8px]" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[15px] leading-tight font-semibold text-[var(--text-primary)]">
+            {title}
+          </span>
+          {first ? (
+            <>
+              <span
+                className="mt-0.5 block truncate text-[13px] leading-tight font-semibold"
+                style={{ color: tone.fg }}
+              >
+                {line(first)}
+              </span>
+              {rest.map((need) => (
+                <span
+                  key={need.status}
+                  className="mt-0.5 block truncate text-xs leading-tight text-[var(--text-muted)]"
+                >
+                  {line(need)}
+                </span>
+              ))}
+            </>
+          ) : (
+            <span className="mt-0.5 block truncate text-xs leading-tight text-[var(--text-muted)]">
+              {t('plants.allGood')}
+            </span>
+          )}
+        </span>
+        {canOpen && (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={t('plants.showLabel')}
+            className="flex h-11 shrink-0 items-center gap-1 rounded-2xl border px-3.5 text-sm font-semibold transition-colors active:scale-95"
+            style={{ color: tone.fg, backgroundColor: tone.bg, borderColor: tone.border }}
+          >
+            {t('plants.show')}
+            <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
+
 /**
  * Plants: a line on how many need something, and a tile per plant with a
  * soil moisture ring, what it needs most, and whether light and nutrients
  * are enough.
  */
-function PlantsCard({ cardId, entities, settings, dragProps, controls, cardStyle, editMode, t }) {
-  const rows = plantRows(entities, settings?.items);
+function PlantsCard({
+  cardId,
+  entities,
+  settings,
+  items,
+  dragProps,
+  controls,
+  cardStyle,
+  editMode,
+  onOpen,
+  t,
+}) {
+  const rows = plantRows(entities, items ?? settings?.items);
   const needs = rows.filter((row) => row.status !== 'ok').length;
   const title = settings?.title || t('plants.title');
+
+  if (settings?.layout === 'alert') {
+    return (
+      <PlantsAlert
+        cardId={cardId}
+        rows={rows}
+        title={title}
+        dragProps={dragProps}
+        controls={controls}
+        cardStyle={cardStyle}
+        editMode={editMode}
+        onOpen={onOpen}
+        t={t}
+      />
+    );
+  }
 
   const statusLabel = (status) => t(`plants.${status}`);
   const check = (has, ok) => {

@@ -1759,5 +1759,8 @@
   "plants.good": "OK",
   "plants.low": "Lågt",
   "plants.empty": "Inga växter än",
-  "plants.moisture": "Jordfukt {value} %"
+  "plants.moisture": "Jordfukt {value} %",
+  "plants.and": "och",
+  "plants.show": "Visa",
+  "plants.showLabel": "Visa blommor"
 }

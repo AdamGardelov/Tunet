@@ -1759,5 +1759,8 @@
   "plants.good": "OK",
   "plants.low": "Lavt",
   "plants.empty": "Ingen planter ennå",
-  "plants.moisture": "Jordfuktighet {value} %"
+  "plants.moisture": "Jordfuktighet {value} %",
+  "plants.and": "og",
+  "plants.show": "Vis",
+  "plants.showLabel": "Vis planter"
 }

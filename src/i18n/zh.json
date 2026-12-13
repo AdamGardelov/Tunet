@@ -1595,5 +1595,8 @@
   "plants.good": "正常",
   "plants.low": "偏低",
   "plants.empty": "还没有植物",
-  "plants.moisture": "土壤湿度 {value}%"
+  "plants.moisture": "土壤湿度 {value}%",
+  "plants.and": "和",
+  "plants.show": "查看",
+  "plants.showLabel": "查看植物"
 }

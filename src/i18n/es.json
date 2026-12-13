@@ -1759,5 +1759,8 @@
   "plants.good": "OK",
   "plants.low": "Bajo",
   "plants.empty": "Aún no hay plantas",
-  "plants.moisture": "Humedad del suelo {value} %"
+  "plants.moisture": "Humedad del suelo {value} %",
+  "plants.and": "y",
+  "plants.show": "Ver",
+  "plants.showLabel": "Ver plantas"
 }
