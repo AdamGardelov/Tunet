@@ -1751,7 +1751,7 @@
   "plants.wet": "Trop humide",
   "plants.food": "Besoin d’engrais",
   "plants.dark": "Trop sombre",
-  "plants.battery": "Changer la pile",
+  "plants.battery": "Pile",
   "plants.offline": "Pas de contact",
   "plants.ok": "Va bien",
   "plants.light": "Lumière",
@@ -1762,5 +1762,12 @@
   "plants.moisture": "Humidité du sol {value} %",
   "plants.and": "et",
   "plants.show": "Voir",
-  "plants.showLabel": "Voir les plantes"
+  "plants.showLabel": "Voir les plantes",
+  "plants.moistureLabel": "Humidité du sol",
+  "plants.range": "Bon : {min}–{max} %",
+  "plants.atLeast": "Au moins {value}",
+  "plants.night": "Nuit – non compté",
+  "plants.temperature": "Température",
+  "plants.close": "Fermer",
+  "plants.details": "Afficher les détails de {name}"
 }

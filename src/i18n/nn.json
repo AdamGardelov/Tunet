@@ -1751,7 +1751,7 @@
   "plants.wet": "For vått",
   "plants.food": "Treng næring",
   "plants.dark": "For mørkt",
-  "plants.battery": "Byt batteri",
+  "plants.battery": "Batteri",
   "plants.offline": "Ingen kontakt",
   "plants.ok": "Har det bra",
   "plants.light": "Lys",
@@ -1762,5 +1762,12 @@
   "plants.moisture": "Jordfukt {value} %",
   "plants.and": "og",
   "plants.show": "Vis",
-  "plants.showLabel": "Vis planter"
+  "plants.showLabel": "Vis planter",
+  "plants.moistureLabel": "Jordfukt",
+  "plants.range": "Bra: {min}–{max} %",
+  "plants.atLeast": "Minst {value}",
+  "plants.night": "Natt – vert ikkje rekna",
+  "plants.temperature": "Temperatur",
+  "plants.close": "Lukk",
+  "plants.details": "Vis detaljar for {name}"
 }

@@ -123,4 +123,40 @@ describe('plants', () => {
     );
     expect(screen.queryByTestId('plants-alert')).toBeNull();
   });
+
+  it('opens a plant to show all its readings, under its row', () => {
+    render(
+      <PlantsCard
+        cardId="plants"
+        entities={{}}
+        settings={{
+          items: [
+            {
+              name: 'Monstera',
+              moisture: 41,
+              illuminance: 2400,
+              conductivity: 720,
+              temperature: 21.5,
+              battery: 88,
+            },
+            { name: 'Fikus', moisture: 34, conductivity: 260 },
+            { name: 'Pilea', moisture: 47 },
+          ],
+        }}
+        t={t}
+      />
+    );
+    expect(screen.queryByTestId('plant-details')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Visa detaljer för Monstera' }));
+    const details = screen.getByTestId('plant-details');
+    expect(details).toHaveTextContent('Bra: 15–60 %');
+    expect(details).toHaveTextContent('2 400 lx');
+    expect(details).toHaveTextContent('21,5°');
+    expect(screen.getAllByTestId('plant-metric')).toHaveLength(5);
+    // Fikus (needs food) and Monstera share the first row; the details follow it.
+    const list = details.parentElement;
+    expect([...list.children].indexOf(details)).toBe(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Stäng' }));
+    expect(screen.queryByTestId('plant-details')).toBeNull();
+  });
 });

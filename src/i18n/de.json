@@ -1751,7 +1751,7 @@
   "plants.wet": "Zu nass",
   "plants.food": "Braucht Dünger",
   "plants.dark": "Zu dunkel",
-  "plants.battery": "Batterie wechseln",
+  "plants.battery": "Batterie",
   "plants.offline": "Kein Kontakt",
   "plants.ok": "Geht es gut",
   "plants.light": "Licht",
@@ -1762,5 +1762,12 @@
   "plants.moisture": "Bodenfeuchte {value} %",
   "plants.and": "und",
   "plants.show": "Zeigen",
-  "plants.showLabel": "Pflanzen zeigen"
+  "plants.showLabel": "Pflanzen zeigen",
+  "plants.moistureLabel": "Bodenfeuchte",
+  "plants.range": "Gut: {min}–{max} %",
+  "plants.atLeast": "Mindestens {value}",
+  "plants.night": "Nacht – zählt nicht",
+  "plants.temperature": "Temperatur",
+  "plants.close": "Schließen",
+  "plants.details": "Details zu {name} zeigen"
 }

@@ -1751,7 +1751,7 @@
   "plants.wet": "För blött",
   "plants.food": "Behöver näring",
   "plants.dark": "För mörkt",
-  "plants.battery": "Byt batteri",
+  "plants.battery": "Batteri",
   "plants.offline": "Ingen kontakt",
   "plants.ok": "Mår bra",
   "plants.light": "Ljus",
@@ -1762,5 +1762,12 @@
   "plants.moisture": "Jordfukt {value} %",
   "plants.and": "och",
   "plants.show": "Visa",
-  "plants.showLabel": "Visa blommor"
+  "plants.showLabel": "Visa blommor",
+  "plants.moistureLabel": "Jordfukt",
+  "plants.range": "Bra: {min}–{max} %",
+  "plants.atLeast": "Minst {value}",
+  "plants.night": "Natt – räknas inte",
+  "plants.temperature": "Temperatur",
+  "plants.close": "Stäng",
+  "plants.details": "Visa detaljer för {name}"
 }

@@ -1587,7 +1587,7 @@
   "plants.wet": "太湿",
   "plants.food": "需要施肥",
   "plants.dark": "太暗",
-  "plants.battery": "更换电池",
+  "plants.battery": "电池",
   "plants.offline": "无连接",
   "plants.ok": "很好",
   "plants.light": "光照",
@@ -1598,5 +1598,12 @@
   "plants.moisture": "土壤湿度 {value}%",
   "plants.and": "和",
   "plants.show": "查看",
-  "plants.showLabel": "查看植物"
+  "plants.showLabel": "查看植物",
+  "plants.moistureLabel": "土壤湿度",
+  "plants.range": "适宜：{min}–{max}%",
+  "plants.atLeast": "至少 {value}",
+  "plants.night": "夜间 – 不计",
+  "plants.temperature": "温度",
+  "plants.close": "关闭",
+  "plants.details": "查看 {name} 的详情"
 }
