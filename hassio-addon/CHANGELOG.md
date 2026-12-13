@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.157
+
+- Plants card: how many plants need something, and a tile per plant with a soil moisture ring and what it needs (water, nutrients, light).
+
 ## 1.23.0-adam.156
 
 - Energy card: a Dygn view with the last 14 days; days without data say so instead of 0.
