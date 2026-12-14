@@ -334,7 +334,9 @@ export const ConfigProvider = ({ children }) => {
       root.classList.add('custom-bg-active');
       root.style.setProperty('--bg-primary', theme['--bg-primary']);
     } else {
-      // 'theme' mode — let theme colors apply normally
+      // 'theme' mode: put back the theme's background colour, which the
+      // clean-up above took away (lamp names and rings on the map use it).
+      root.style.setProperty('--bg-primary', theme['--bg-primary']);
       root.style.backgroundColor = theme['--bg-primary'];
       body.style.backgroundColor = theme['--bg-primary'];
     }
