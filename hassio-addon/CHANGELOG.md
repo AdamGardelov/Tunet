@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.163
+
+- Lights map: picked lamps show their name and ring again, and the bottom navigation has its background back, when the background follows the theme.
+
 ## 1.23.0-adam.162
 
 - Favourite lamps: people following a shared profile they do not own now keep their stars instead of losing them at the next sync.
