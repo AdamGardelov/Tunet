@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.162
+
+- Favourite lamps: people following a shared profile they do not own now keep their stars instead of losing them at the next sync.
+
 ## 1.23.0-adam.161
 
 - Plants card: tap a plant to see moisture and its good range, light, nutrients, temperature and battery.
