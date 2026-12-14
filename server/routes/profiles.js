@@ -175,6 +175,99 @@ router.post('/', (req, res) => {
   });
 });
 
+const FAVORITE_LIGHTS_KEY = 'home::favorite_lights';
+const FAVORITE_LIGHTS_CARD_ID = 'favorite_lights';
+const MAX_FAVORITE_LIGHTS = 100;
+
+// Save the caller's own starred lamps in a profile. Each household member has
+// their own list inside a shared profile, so anyone who can read the profile
+// may change their own list; nothing else in the profile is touched.
+router.put('/:id/favorite-lights', (req, res) => {
+  const requestUserId = ensureRequestUser(req, res);
+  if (!requestUserId) return;
+
+  const { entity_ids: entityIds } = req.body || {};
+  if (
+    !Array.isArray(entityIds) ||
+    entityIds.length > MAX_FAVORITE_LIGHTS ||
+    !entityIds.every((id) => typeof id === 'string' && /^light\.[a-z0-9_]+$/.test(id))
+  ) {
+    return res.status(400).json({ error: 'entity_ids must be a list of light entity ids' });
+  }
+  const ids = [...new Set(entityIds)];
+
+  const profile = db
+    .prepare(
+      'SELECT id, ha_user_id, name, device_label, shared, data, data_enc, created_at, updated_at FROM profiles WHERE id = ? AND (ha_user_id = ? OR shared = 1)'
+    )
+    .get(req.params.id, requestUserId);
+  if (!profile) {
+    return res.status(404).json({ error: 'Profile not found' });
+  }
+
+  const data = parseStoredProfileData(profile, `profiles/favorites:${requestUserId}:${profile.id}`);
+  const layout = data.layout && typeof data.layout === 'object' ? data.layout : {};
+  const cardSettings =
+    layout.cardSettings && typeof layout.cardSettings === 'object' ? layout.cardSettings : {};
+  const settings =
+    cardSettings[FAVORITE_LIGHTS_KEY] && typeof cardSettings[FAVORITE_LIGHTS_KEY] === 'object'
+      ? cardSettings[FAVORITE_LIGHTS_KEY]
+      : {};
+  const byUser =
+    settings.entityIdsByUser && typeof settings.entityIdsByUser === 'object'
+      ? settings.entityIdsByUser
+      : {};
+  const nextSettings = { ...settings, entityIdsByUser: { ...byUser, [requestUserId]: ids } };
+
+  const pagesConfig =
+    layout.pagesConfig && typeof layout.pagesConfig === 'object' ? layout.pagesConfig : {};
+  const home = Array.isArray(pagesConfig.home) ? pagesConfig.home : [];
+  let nextPagesConfig = pagesConfig;
+  if (ids.length > 0 && !home.includes(FAVORITE_LIGHTS_CARD_ID)) {
+    // First star in this profile: the card goes first on the home page, full width.
+    nextPagesConfig = { ...pagesConfig, home: [FAVORITE_LIGHTS_CARD_ID, ...home] };
+    nextSettings.size = nextSettings.size || 'small';
+    nextSettings.colSpan = nextSettings.colSpan || 'full';
+  }
+
+  const nextData = {
+    ...data,
+    layout: {
+      ...layout,
+      pagesConfig: nextPagesConfig,
+      cardSettings: { ...cardSettings, [FAVORITE_LIGHTS_KEY]: nextSettings },
+    },
+  };
+
+  const now = new Date().toISOString();
+  const payload = JSON.stringify(nextData);
+  const encryptedPayload = encryptDataText(payload);
+  if (encryptedPayload === null) {
+    warnEncryptionWriteFailure('favorites');
+    if (isEncryptionWriteRequired()) {
+      return res.status(503).json({ error: 'Encryption is required but unavailable' });
+    }
+  }
+  const plainPayload = shouldPersistPlaintextData() ? payload : getEncryptedOnlyPlaintextStub();
+  db.prepare('UPDATE profiles SET data = ?, data_enc = ?, updated_at = ? WHERE id = ?').run(
+    plainPayload,
+    encryptedPayload,
+    now,
+    profile.id
+  );
+
+  res.json({
+    id: profile.id,
+    ha_user_id: profile.ha_user_id,
+    name: profile.name,
+    device_label: profile.device_label,
+    shared: Boolean(profile.shared),
+    data: nextData,
+    created_at: profile.created_at,
+    updated_at: now,
+  });
+});
+
 // Update a profile
 router.put('/:id', (req, res) => {
   const requestUserId = ensureRequestUser(req, res);

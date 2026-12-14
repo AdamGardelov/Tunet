@@ -101,6 +101,19 @@ export function updateProfile(id, payload = {}) {
   });
 }
 
+/**
+ * Save the signed-in user's own starred lamps in a profile, also one shared
+ * by someone else.
+ * @param {string} id
+ * @param {string[]} entityIds
+ */
+export function saveProfileFavoriteLights(id, entityIds) {
+  return request(`/profiles/${id}/favorite-lights`, {
+    method: 'PUT',
+    body: JSON.stringify({ entity_ids: entityIds }),
+  });
+}
+
 export function deleteProfile(id, _haUserId) {
   return request(`/profiles/${id}`, {
     method: 'DELETE',

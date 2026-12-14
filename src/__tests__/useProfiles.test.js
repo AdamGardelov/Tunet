@@ -8,6 +8,7 @@ vi.mock('../services/profileApi', () => ({
   createProfile: vi.fn(),
   updateProfile: vi.fn(),
   deleteProfile: vi.fn(),
+  saveProfileFavoriteLights: vi.fn(),
 }));
 
 vi.mock('../hooks/useSettingsSync', () => ({
@@ -34,7 +35,13 @@ vi.mock('../services/snapshot', () => ({
   isValidSnapshot: vi.fn(),
 }));
 
-import { fetchProfiles, fetchProfile, createProfile, updateProfile } from '../services/profileApi';
+import {
+  fetchProfiles,
+  fetchProfile,
+  createProfile,
+  updateProfile,
+  saveProfileFavoriteLights,
+} from '../services/profileApi';
 import { collectSnapshot, applySnapshot, isValidSnapshot } from '../services/snapshot';
 import { useSettingsSync } from '../hooks/useSettingsSync';
 
@@ -283,5 +290,55 @@ describe('useProfiles', () => {
         data: changedSnapshot,
       })
     );
+  });
+  it("saves a follower's own starred lamps in someone else's profile", async () => {
+    const key = 'home::favorite_lights';
+    const shared = {
+      version: 1,
+      layout: { cardSettings: { [key]: { entityIdsByUser: { owner: ['light.hall'] } } } },
+      appearance: {},
+    };
+    const starred = {
+      version: 1,
+      layout: {
+        cardSettings: {
+          [key]: { entityIdsByUser: { owner: ['light.hall'], emma: ['light.sovrum'] } },
+        },
+      },
+      appearance: {},
+    };
+    const profile = {
+      id: 'mobile-profile',
+      ha_user_id: 'owner',
+      name: 'Mobil',
+      updated_at: '2026-12-14T08:00:00.000Z',
+      data: shared,
+    };
+    localStorage.setItem('tunet_active_profile_id', profile.id);
+    fetchProfiles.mockResolvedValue([profile]);
+    fetchProfile.mockResolvedValue(profile);
+    saveProfileFavoriteLights.mockResolvedValue({
+      ...profile,
+      updated_at: '2026-12-14T08:01:00.000Z',
+      data: starred,
+    });
+    collectSnapshot.mockReturnValue(shared);
+
+    const { result } = renderHook(() =>
+      useProfiles({ haUser: { id: 'emma' }, contextSetters: {} })
+    );
+    await waitFor(() => expect(result.current.profileSyncStatus).toBe('synced'));
+    applySnapshot.mockClear();
+
+    // Emma stars a lamp on her phone; the next sync must not throw it away.
+    collectSnapshot.mockReturnValue(starred);
+    act(() => globalThis.window.dispatchEvent(new Event('tunet:edit-done')));
+
+    await waitFor(() =>
+      expect(saveProfileFavoriteLights).toHaveBeenCalledWith('mobile-profile', ['light.sovrum'])
+    );
+    await waitFor(() => expect(applySnapshot).toHaveBeenCalledWith(starred, expect.anything()));
+    expect(applySnapshot).not.toHaveBeenCalledWith(shared, expect.anything());
+    expect(updateProfile).not.toHaveBeenCalled();
   });
 });

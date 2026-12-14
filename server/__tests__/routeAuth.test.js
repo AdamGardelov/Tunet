@@ -459,3 +459,87 @@ describe('profiles route auth', () => {
     });
   });
 });
+
+describe('profile favourite lamps', () => {
+  const insertShared = (harness, data) =>
+    harness.database
+      .prepare(
+        `INSERT INTO profiles (id, ha_user_id, name, shared, data, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
+      )
+      .run('mobile-profile', 'owner', 'Mobil', data.shared ?? 1, JSON.stringify(data.snapshot));
+
+  it('lets another household user save only their own stars in a shared profile', async () => {
+    const harness = await startRouterHarness('../routes/profiles.js', '/api/profiles');
+    insertShared(harness, {
+      snapshot: {
+        version: 1,
+        layout: {
+          pagesConfig: { pages: ['home'], home: ['favorite_lights', 'laundry'] },
+          cardSettings: {
+            'home::favorite_lights': {
+              size: 'small',
+              entityIdsByUser: { owner: ['light.hall'] },
+            },
+          },
+        },
+      },
+    });
+
+    const response = await harness.request('/mobile-profile/favorite-lights', {
+      method: 'PUT',
+      headers: { 'x-test-user-id': 'emma' },
+      body: JSON.stringify({ entity_ids: ['light.sovrum', 'light.sovrum'] }),
+    });
+
+    expect(response.status).toBe(200);
+    const stored = JSON.parse(
+      harness.database.prepare('SELECT data FROM profiles WHERE id = ?').get('mobile-profile').data
+    );
+    expect(stored.layout.cardSettings['home::favorite_lights']).toEqual({
+      size: 'small',
+      entityIdsByUser: { owner: ['light.hall'], emma: ['light.sovrum'] },
+    });
+    expect(stored.layout.pagesConfig.home).toEqual(['favorite_lights', 'laundry']);
+  });
+
+  it('adds the favourites card to the home page with the first star', async () => {
+    const harness = await startRouterHarness('../routes/profiles.js', '/api/profiles');
+    insertShared(harness, {
+      snapshot: { version: 1, layout: { pagesConfig: { pages: ['home'], home: ['laundry'] } } },
+    });
+
+    const response = await harness.request('/mobile-profile/favorite-lights', {
+      method: 'PUT',
+      headers: { 'x-test-user-id': 'emma' },
+      body: JSON.stringify({ entity_ids: ['light.sovrum'] }),
+    });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.data.layout.pagesConfig.home).toEqual(['favorite_lights', 'laundry']);
+    expect(body.data.layout.cardSettings['home::favorite_lights']).toMatchObject({
+      size: 'small',
+      colSpan: 'full',
+    });
+  });
+
+  it("refuses a private profile owned by someone else and anything that isn't a lamp", async () => {
+    const harness = await startRouterHarness('../routes/profiles.js', '/api/profiles');
+    insertShared(harness, { shared: 0, snapshot: { version: 1, layout: {} } });
+
+    const privateResponse = await harness.request('/mobile-profile/favorite-lights', {
+      method: 'PUT',
+      headers: { 'x-test-user-id': 'emma' },
+      body: JSON.stringify({ entity_ids: ['light.sovrum'] }),
+    });
+    expect(privateResponse.status).toBe(404);
+
+    const badResponse = await harness.request('/mobile-profile/favorite-lights', {
+      method: 'PUT',
+      headers: { 'x-test-user-id': 'owner' },
+      body: JSON.stringify({ entity_ids: ['lock.ytterdorr'] }),
+    });
+    expect(badResponse.status).toBe(400);
+  });
+});
