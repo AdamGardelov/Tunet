@@ -5,13 +5,33 @@ import {
   createProfile as apiCreateProfile,
   updateProfile as apiUpdateProfile,
   deleteProfile as apiDeleteProfile,
+  saveProfileFavoriteLights as apiSaveProfileFavoriteLights,
 } from '../services/profileApi';
+import { FAVORITE_LIGHTS_SETTINGS_KEY } from '../utils/favoriteLights';
 import { useSettingsSync } from './useSettingsSync';
 import { collectSnapshot, applySnapshot, isValidSnapshot } from '../services/snapshot';
 
 const ACTIVE_PROFILE_STORAGE_KEY = 'tunet_active_profile_id';
 const PROFILE_FOLLOW_DISABLED_STORAGE_KEY = 'tunet_profile_follow_disabled';
 const DEFAULT_SHARED_PROFILE_NAME = 'mobil';
+
+/** A user's own starred lamps in a snapshot, or null when they have no list. */
+function ownFavoriteLightIds(snapshot, userId) {
+  const ids =
+    snapshot?.layout?.cardSettings?.[FAVORITE_LIGHTS_SETTINGS_KEY]?.entityIdsByUser?.[userId];
+  return Array.isArray(ids) ? ids : null;
+}
+
+const sameIds = (a, b) =>
+  Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((id, i) => id === b[i]);
+
+function parseSnapshot(serialized) {
+  try {
+    return serialized ? JSON.parse(serialized) : null;
+  } catch {
+    return null;
+  }
+}
 
 function cloneJson(value, fallback = {}) {
   try {
@@ -312,16 +332,37 @@ export function useProfiles({ haUser, contextSetters, prefetchProfiles = true })
     profileSyncInFlightRef.current = true;
     setProfileSyncStatus('syncing');
     try {
-      const remote = await apiFetchProfile(profileId, haUser.id);
+      let remote = await apiFetchProfile(profileId, haUser.id);
       if (!remote?.data || typeof remote.data !== 'object') {
         throw new Error('Profile data is missing or invalid.');
       }
 
-      const remoteSerialized = JSON.stringify(remote.data);
-      const remoteUpdatedAt = remote.updated_at || '';
+      let remoteSerialized = JSON.stringify(remote.data);
+      let remoteUpdatedAt = remote.updated_at || '';
       const localSnapshot = collectSnapshot();
       const localSerialized = isValidSnapshot(localSnapshot) ? JSON.stringify(localSnapshot) : '';
       const hasBaseline = Boolean(lastProfileHashRef.current);
+
+      // Someone following a profile they don't own can't save it, but their
+      // own starred lamps belong in it. Send them up first, or the shared
+      // profile would be applied over them and the stars would vanish.
+      if (hasBaseline && localSerialized && remote.ha_user_id !== haUser.id) {
+        const mine = ownFavoriteLightIds(localSnapshot, haUser.id);
+        const synced = ownFavoriteLightIds(parseSnapshot(lastProfileHashRef.current), haUser.id);
+        const remoteMine = ownFavoriteLightIds(remote.data, haUser.id);
+        if (mine && !sameIds(mine, synced) && !sameIds(mine, remoteMine)) {
+          remote = await apiSaveProfileFavoriteLights(profileId, mine);
+          remoteSerialized = JSON.stringify(remote.data);
+          remoteUpdatedAt = remote.updated_at || '';
+          applySnapshot(remote.data, contextSettersRef.current);
+          lastProfileHashRef.current = remoteSerialized;
+          lastProfileUpdatedAtRef.current = remoteUpdatedAt;
+          setBackendAvailable(true);
+          setProfileSyncStatus('synced');
+          setError(null);
+          return;
+        }
+      }
       const remoteChanged =
         hasBaseline &&
         remoteSerialized !== lastProfileHashRef.current &&
