@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.164
+
+- Humidity heating card: shows the room sensor's temperature (same as the room card) instead of the heater's built-in thermometer.
+
 ## 1.23.0-adam.163
 
 - Lights map: picked lamps show their name and ring again, and the bottom navigation has its background back, when the background follows the theme.
