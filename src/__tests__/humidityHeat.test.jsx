@@ -50,6 +50,15 @@ describe('humidity heating', () => {
     ]);
   });
 
+  it("shows the room sensor's temperature, not the heater's own", () => {
+    const rooms = [
+      { ...settings.rooms[0], temperatureId: 'sensor.kok_temp' },
+      { ...settings.rooms[1], temperatureId: 'sensor.saknas' },
+    ];
+    const all = { ...entities(), 'sensor.kok_temp': { state: '-2.1' } };
+    expect(humidityHeatRooms(all, rooms).map((room) => room.temperature)).toEqual([-2.1, 4.6]);
+  });
+
   it('shows the rooms when on, and switches off', () => {
     render(
       <HumidityHeatCard cardId="h" entities={entities()} conn={{}} settings={settings} t={t} />
