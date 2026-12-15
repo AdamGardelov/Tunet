@@ -42,7 +42,12 @@ export function humidityHeatRooms(entities, rooms, guard = 5) {
   return (rooms || []).map((room) => {
     const climate = entities?.[room.climateId];
     const value = Number(entities?.[room.humidityId]?.state);
-    const current = Number(climate?.attributes?.current_temperature);
+    // The room's own sensor (the one beside the humidity sensor), as the room
+    // card shows it; the heater's built-in thermometer only if there is none.
+    const roomTemp = Number.parseFloat(entities?.[room.temperatureId]?.state);
+    const current = Number.isFinite(roomTemp)
+      ? roomTemp
+      : Number(climate?.attributes?.current_temperature);
     const target = Number(climate?.attributes?.temperature);
     let state = 'resting';
     if (climate?.state === 'heat') state = target > guard ? 'heating' : 'safe';
