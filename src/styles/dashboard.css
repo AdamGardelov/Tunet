@@ -713,3 +713,43 @@ html[data-theme='origami']
   background: var(--origami-chip-bg);
   box-shadow: var(--origami-chip-shadow);
 }
+
+/* Origami polish: quieter type, more air, neutral icon chips, no outlines. */
+html[data-theme='origami'] [data-testid='mobile-page-header'] > span {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+html[data-theme='origami'] [data-testid='mobile-page-header'] h1 {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+html[data-theme='origami'] .mobile-grid {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+/* Icon-only bubbles in cards: a neutral chip; the icon keeps its colour. */
+html[data-theme='origami']
+  [data-dashboard-card]
+  :is(div, span, button):is(.h-9, .h-10, .h-11, .h-12):is(.w-9, .w-10, .w-11, .w-12):has(
+    > svg:only-child
+  ) {
+  background-color: var(--origami-icon-bg) !important;
+  border-color: transparent !important;
+  border-radius: 14px !important;
+}
+html[data-theme='origami'] [data-dashboard-card] :is(button, [role='button']) {
+  border-color: transparent !important;
+}
+/* Bottom menu: icons only, the name stays for screen readers. */
+html[data-theme='origami'] [data-page-nav='bottom'] [data-page-nav-label] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html[data-theme='origami'] [data-page-nav='bottom'] button {
+  min-height: 3.25rem;
+}
