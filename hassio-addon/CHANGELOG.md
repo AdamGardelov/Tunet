@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.165
+
+- Screensaver for a wall screen: a large clock with date and weather after a few minutes without a touch, dimmed at night. Turn on under Settings → Vänteläge.
+
 ## 1.23.0-adam.164
 
 - Humidity heating card: shows the room sensor's temperature (same as the room card) instead of the heater's built-in thermometer.
