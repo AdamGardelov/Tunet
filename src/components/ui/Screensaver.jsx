@@ -83,7 +83,7 @@ export default function Screensaver({ entities, t }) {
       data-night={night ? 'true' : 'false'}
       onClick={wake}
       onKeyDown={wake}
-      className="fixed inset-0 z-[10000] flex cursor-pointer items-center justify-center select-none"
+      className="fixed inset-0 z-[10000] flex cursor-pointer items-center justify-center font-sans select-none"
       style={{ backgroundColor: '#000', touchAction: 'none' }}
     >
       <div
@@ -97,27 +97,22 @@ export default function Screensaver({ entities, t }) {
       >
         <div
           data-testid="screensaver-time"
-          style={{
-            fontSize: 'clamp(5rem, 22vw, 15rem)',
-            fontWeight: 200,
-            lineHeight: 1,
-            letterSpacing: '-0.02em',
-            fontVariantNumeric: 'tabular-nums',
-          }}
+          className="leading-none font-light tracking-[0.1em]"
+          style={{ fontSize: 'clamp(5rem, 20vw, 13rem)', fontVariantNumeric: 'tabular-nums' }}
         >
           {time}
         </div>
         <div
-          className="mt-4 capitalize"
-          style={{ fontSize: 'clamp(1.1rem, 3vw, 2rem)', fontWeight: 300, opacity: 0.75 }}
+          className="mt-6 font-medium tracking-[0.4em] uppercase"
+          style={{ fontSize: 'clamp(0.85rem, 1.8vw, 1.25rem)', opacity: 0.6 }}
         >
           {date}
         </div>
         {weatherText && !night && (
           <div
             data-testid="screensaver-weather"
-            className="mt-6"
-            style={{ fontSize: 'clamp(1rem, 2.6vw, 1.75rem)', fontWeight: 300, opacity: 0.6 }}
+            className="mt-8 font-light tracking-[0.1em]"
+            style={{ fontSize: 'clamp(1rem, 2.6vw, 1.75rem)', opacity: 0.6 }}
           >
             {weatherText}
           </div>
