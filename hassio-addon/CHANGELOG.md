@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.169
+
+- Origami: switched-off lamps on the map show their ring again.
+
 ## 1.23.0-adam.168
 
 - New setting to hide Home Assistant's title bar above Tunet; Home Assistant's menu is then in the ⋮ menu.
