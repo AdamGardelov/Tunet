@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { themes } from '../config/themes';
+import { themes, resolveThemeColors, isThemeLight, OPTIONAL_THEME_VARS } from '../config/themes';
 import { DEFAULT_LANGUAGE, normalizeLanguage } from '../i18n';
 import { hashPin, verifyPin } from '../utils';
 import {
@@ -55,6 +55,24 @@ export const ConfigProvider = ({ children }) => {
     }
     return 'dark';
   });
+
+  // Whether the phone or computer is in dark mode. Themes that follow the
+  // system (Origami) switch palette with it.
+  const [prefersDark, setPrefersDark] = useState(() => {
+    try {
+      return globalThis.matchMedia?.('(prefers-color-scheme: dark)')?.matches ?? true;
+    } catch {
+      return true;
+    }
+  });
+
+  useEffect(() => {
+    const mq = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return undefined;
+    const onChange = (event) => setPrefersDark(event.matches);
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
 
   const [language, setLanguage] = useState(() => {
     try {
@@ -284,12 +302,17 @@ export const ConfigProvider = ({ children }) => {
   // Apply theme to DOM
   useEffect(() => {
     const themeKey = themes[currentTheme] ? currentTheme : 'dark';
-    const theme = themes[themeKey].colors;
+    const theme = resolveThemeColors(themeKey, prefersDark);
+    for (const key of OPTIONAL_THEME_VARS) {
+      if (!(key in theme)) document.documentElement.style.removeProperty(key);
+    }
     for (const key in theme) {
       document.documentElement.style.setProperty(key, theme[key]);
     }
+    const light = isThemeLight(themeKey, prefersDark);
     document.documentElement.dataset.theme = themeKey;
-    document.documentElement.style.colorScheme = themeKey === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.mode = light ? 'light' : 'dark';
+    document.documentElement.style.colorScheme = light ? 'light' : 'dark';
 
     /** @type {HTMLMetaElement | null} */
     let metaThemeColor = document.querySelector("meta[name='theme-color']");
@@ -305,14 +328,14 @@ export const ConfigProvider = ({ children }) => {
     } catch (error) {
       console.error('Failed to save theme to localStorage:', error);
     }
-  }, [currentTheme]);
+  }, [currentTheme, prefersDark]);
 
   // Apply background based on bgMode
   useEffect(() => {
     const root = document.documentElement;
     const body = document.body;
     const themeKey = themes[currentTheme] ? currentTheme : 'dark';
-    const theme = themes[themeKey].colors;
+    const theme = resolveThemeColors(themeKey, prefersDark);
 
     // Clean up custom image background and inline overrides
     body.style.backgroundImage = '';
@@ -356,7 +379,7 @@ export const ConfigProvider = ({ children }) => {
       root.style.backgroundColor = theme['--bg-primary'];
       body.style.backgroundColor = theme['--bg-primary'];
     }
-  }, [bgMode, bgColor, bgGradient, bgImage, currentTheme]);
+  }, [bgMode, bgColor, bgGradient, bgImage, currentTheme, prefersDark]);
 
   const parseColorToRgb = (color) => {
     if (!color || typeof color !== 'string') return null;
@@ -394,7 +417,7 @@ export const ConfigProvider = ({ children }) => {
   // Apply card transparency to DOM
   useEffect(() => {
     const themeKey = themes[currentTheme] ? currentTheme : 'dark';
-    const baseColor = cardBgColor || themes[themeKey].colors['--card-bg'];
+    const baseColor = cardBgColor || resolveThemeColors(themeKey, prefersDark)['--card-bg'];
     const parsed = parseColorToRgb(baseColor);
 
     if (parsed) {
@@ -409,12 +432,12 @@ export const ConfigProvider = ({ children }) => {
       // Fallback
       document.documentElement.style.setProperty('--card-bg', baseColor);
     }
-  }, [cardTransparency, currentTheme, cardBgColor]);
+  }, [cardTransparency, currentTheme, cardBgColor, prefersDark]);
 
   // Apply card border opacity to DOM
   useEffect(() => {
     const themeKey = themes[currentTheme] ? currentTheme : 'dark';
-    const baseBorder = themes[themeKey].colors['--card-border'];
+    const baseBorder = resolveThemeColors(themeKey, prefersDark)['--card-border'];
 
     if (!baseBorder || baseBorder === 'transparent') return;
 
@@ -445,7 +468,7 @@ export const ConfigProvider = ({ children }) => {
         `rgba(${r}, ${g}, ${b}, ${alpha.toFixed(3)})`
       );
     }
-  }, [cardBorderOpacity, currentTheme]);
+  }, [cardBorderOpacity, currentTheme, prefersDark]);
 
   // Persist background settings
   useEffect(() => {

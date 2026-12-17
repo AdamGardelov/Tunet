@@ -1,4 +1,4 @@
-import { Moon, Sun, Sparkles } from 'lucide-react';
+import { Moon, Sun, Sparkles, Shapes } from 'lucide-react';
 
 const STATUS_TOKENS_DARK = {
   '--status-success-fg': '#4ade80',
@@ -208,6 +208,118 @@ export const themes = {
       '--modal-surface-shadow-hover': '0 14px 28px rgba(0, 0, 0, 0.4)',
     },
   },
+  // Warm, quiet and paper-like, after the Origami dashboard by hazymorning.
+  // It follows the phone: light by day, dark by night.
+  origami: {
+    label: 'Origami',
+    icon: Shapes,
+    followSystem: true,
+    colors: {
+      '--bg-primary': '#F6F4F1',
+      '--bg-secondary': '#FFFFFF',
+      '--bg-gradient-from': '#F6F4F1',
+      '--bg-gradient-to': '#F6F4F1',
+      '--text-primary': '#4F4C49',
+      '--text-secondary': 'rgba(79, 76, 73, 0.78)',
+      '--text-muted': 'rgba(79, 76, 73, 0.6)',
+      '--status-success-fg': '#5f7a5a',
+      '--status-success-bg': 'rgba(117, 134, 113, 0.16)',
+      '--status-success-border': 'rgba(117, 134, 113, 0.3)',
+      '--status-warning-fg': '#9a6a36',
+      '--status-warning-bg': 'rgba(178, 124, 67, 0.14)',
+      '--status-warning-border': 'rgba(178, 124, 67, 0.3)',
+      '--status-error-fg': '#A75050',
+      '--status-error-bg': 'rgba(167, 80, 80, 0.12)',
+      '--status-error-border': 'rgba(167, 80, 80, 0.28)',
+      '--status-info-fg': '#587397',
+      '--status-info-bg': 'rgba(88, 115, 151, 0.12)',
+      '--status-info-border': 'rgba(88, 115, 151, 0.28)',
+      '--cat-climate': '#AE6E55',
+      '--cat-light': '#B8913F',
+      '--cat-media': '#7d6a93',
+      '--cat-cleaning': '#668F90',
+      '--cat-health': '#758671',
+      '--cat-car': '#587397',
+      '--cat-security': '#77828A',
+      '--card-bg': '#FFFFFF',
+      '--card-border': 'rgba(79, 76, 73, 0)',
+      '--glass-bg': 'rgba(138, 122, 100, 0.07)',
+      '--glass-bg-hover': 'rgba(138, 122, 100, 0.12)',
+      '--glass-border': 'rgba(138, 122, 100, 0.1)',
+      '--modal-bg': '#F6F4F1',
+      '--modal-backdrop': 'rgba(40, 32, 24, 0.25)',
+      '--accent-color': '#6A8778',
+      '--accent-bg': 'rgba(141, 163, 153, 0.18)',
+      '--modal-border': 'transparent',
+      '--modal-border-width': '0px',
+      '--modal-shadow': '0 -2px 24px rgba(80, 60, 40, 0.12)',
+      '--modal-surface': '#FFFFFF',
+      '--modal-surface-hover': '#FBFAF8',
+      '--modal-surface-shadow':
+        '0 1px 2px rgba(80, 60, 40, 0.05), 0 4px 10px -4px rgba(80, 60, 40, 0.1)',
+      '--modal-surface-shadow-hover':
+        '0 1px 2px rgba(80, 60, 40, 0.06), 0 6px 14px -4px rgba(80, 60, 40, 0.14)',
+      '--origami-card-shadow':
+        '0 1px 2px rgba(80, 60, 40, 0.05), 0 4px 10px -4px rgba(80, 60, 40, 0.1)',
+      '--origami-chip-bg': '#FFFFFF',
+      '--origami-chip-shadow':
+        '0 1px 2px rgba(80, 60, 40, 0.06), 0 2px 6px -2px rgba(80, 60, 40, 0.1)',
+      '--selection-bg': 'rgba(141, 163, 153, 0.35)',
+      '--selection-text': '#4F4C49',
+      '--lit-strength': '62%',
+    },
+    darkColors: {
+      '--bg-primary': '#181715',
+      '--bg-secondary': '#2F2D2A',
+      '--bg-gradient-from': '#181715',
+      '--bg-gradient-to': '#181715',
+      '--text-primary': '#E5E3DD',
+      '--text-secondary': 'rgba(229, 227, 221, 0.68)',
+      '--text-muted': 'rgba(229, 227, 221, 0.5)',
+      '--status-success-fg': '#AFC0AC',
+      '--status-success-bg': 'rgba(175, 192, 172, 0.12)',
+      '--status-success-border': 'rgba(175, 192, 172, 0.26)',
+      '--status-warning-fg': '#EABA89',
+      '--status-warning-bg': 'rgba(234, 186, 137, 0.12)',
+      '--status-warning-border': 'rgba(234, 186, 137, 0.26)',
+      '--status-error-fg': '#DA8282',
+      '--status-error-bg': 'rgba(218, 130, 130, 0.12)',
+      '--status-error-border': 'rgba(218, 130, 130, 0.26)',
+      '--status-info-fg': '#93ADCF',
+      '--status-info-bg': 'rgba(147, 173, 207, 0.12)',
+      '--status-info-border': 'rgba(147, 173, 207, 0.26)',
+      '--cat-climate': '#E2A58E',
+      '--cat-light': '#E6C68A',
+      '--cat-media': '#C0B0D4',
+      '--cat-cleaning': '#A1C6C7',
+      '--cat-health': '#AFC0AC',
+      '--cat-car': '#93ADCF',
+      '--cat-security': '#8F9AA2',
+      '--card-bg': '#2F2D2A',
+      '--card-border': 'rgba(229, 227, 221, 0)',
+      '--glass-bg': 'rgba(229, 227, 221, 0.05)',
+      '--glass-bg-hover': 'rgba(229, 227, 221, 0.09)',
+      '--glass-border': 'rgba(229, 227, 221, 0.08)',
+      '--modal-bg': '#22201E',
+      '--modal-backdrop': 'rgba(0, 0, 0, 0.6)',
+      '--accent-color': '#8DA399',
+      '--accent-bg': 'rgba(106, 135, 120, 0.22)',
+      '--modal-border': 'transparent',
+      '--modal-border-width': '0px',
+      '--modal-shadow': '0 -2px 24px rgba(0, 0, 0, 0.5)',
+      '--modal-surface': '#2F2D2A',
+      '--modal-surface-hover': '#363431',
+      '--modal-surface-shadow': '0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 14px -6px rgba(0, 0, 0, 0.5)',
+      '--modal-surface-shadow-hover':
+        '0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 18px -6px rgba(0, 0, 0, 0.55)',
+      '--origami-card-shadow': '0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 14px -6px rgba(0, 0, 0, 0.5)',
+      '--origami-chip-bg': 'rgba(229, 227, 221, 0.12)',
+      '--origami-chip-shadow': '0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 7px -3px rgba(0, 0, 0, 0.45)',
+      '--selection-bg': 'rgba(141, 163, 153, 0.4)',
+      '--selection-text': '#E5E3DD',
+      '--lit-strength': '75%',
+    },
+  },
   flat: {
     label: 'Flat',
     icon: Moon,
@@ -240,3 +352,37 @@ export const themes = {
     },
   },
 };
+
+/** Variables that only some themes set; cleared when switching away from them. */
+export const OPTIONAL_THEME_VARS = [
+  '--origami-card-shadow',
+  '--origami-chip-bg',
+  '--origami-chip-shadow',
+  '--selection-bg',
+  '--selection-text',
+  '--lit-strength',
+];
+
+/**
+ * The palette a theme uses right now. A theme that follows the phone has a
+ * light palette in `colors` and a dark one in `darkColors`.
+ * @param {string} key
+ * @param {boolean} prefersDark
+ */
+export function resolveThemeColors(key, prefersDark) {
+  const theme = themes[key] || themes.dark;
+  if (theme.followSystem && prefersDark && theme.darkColors) return theme.darkColors;
+  return theme.colors;
+}
+
+/**
+ * Whether a theme is light right now.
+ * @param {string} key
+ * @param {boolean} prefersDark
+ */
+export function isThemeLight(key, prefersDark) {
+  const theme = themes[key];
+  if (!theme) return false;
+  if (theme.followSystem) return !prefersDark;
+  return key === 'light';
+}
