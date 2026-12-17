@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.167
+
+- New Origami theme: warm and calm, light by day and dark by night following the phone.
+
 ## 1.23.0-adam.166
 
 - Screensaver: clock and date in the same style as the header.
