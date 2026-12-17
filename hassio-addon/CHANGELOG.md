@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.23.0-adam.168
+
+- New setting to hide Home Assistant's title bar above Tunet; Home Assistant's menu is then in the ⋮ menu.
+- Origami theme: the bottom menu is a soft tray with a raised chip for the open page.
+
 ## 1.23.0-adam.167
 
 - New Origami theme: warm and calm, light by day and dark by night following the phone.
