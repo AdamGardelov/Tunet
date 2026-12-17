@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.23.0-adam.170
+
+- Origami on the phone: smaller header, wider margins, neutral icon chips, no button outlines and an icon-only bottom menu.
+
 ## 1.23.0-adam.169
 
 - Origami: switched-off lamps on the map show their ring again.
