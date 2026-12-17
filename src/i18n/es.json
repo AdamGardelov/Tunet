@@ -1769,5 +1769,13 @@
   "plants.night": "Noche – no cuenta",
   "plants.temperature": "Temperatura",
   "plants.close": "Cerrar",
-  "plants.details": "Ver detalles de {name}"
+  "plants.details": "Ver detalles de {name}",
+  "screensaver.title": "Salvapantallas",
+  "screensaver.hint": "Muestra el reloj y el tiempo cuando nadie toca la pantalla. Toca para activar.",
+  "screensaver.after": "Tras {minutes} min",
+  "screensaver.night": "Noche",
+  "screensaver.nightHint": "Atenuado durante estas horas, sin el tiempo.",
+  "screensaver.from": "Desde",
+  "screensaver.to": "Hasta",
+  "screensaver.wake": "Toca para activar"
 }

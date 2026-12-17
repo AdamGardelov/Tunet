@@ -26,5 +26,6 @@ export function buildProfilesContextSetters({ page, layout, appearance, setLangu
     setCardBorderOpacity: appearance.setCardBorderOpacity,
     setCardBgColor: appearance.setCardBgColor,
     setInactivityTimeout: appearance.setInactivityTimeout,
+    setScreensaver: appearance.setScreensaver,
   };
 }

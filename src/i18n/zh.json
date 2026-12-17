@@ -1605,5 +1605,13 @@
   "plants.night": "夜间 – 不计",
   "plants.temperature": "温度",
   "plants.close": "关闭",
-  "plants.details": "查看 {name} 的详情"
+  "plants.details": "查看 {name} 的详情",
+  "screensaver.title": "屏幕保护",
+  "screensaver.hint": "无人触摸屏幕时显示时钟和天气。轻触唤醒。",
+  "screensaver.after": "{minutes} 分钟后",
+  "screensaver.night": "夜间",
+  "screensaver.nightHint": "在这些时段调暗，不显示天气。",
+  "screensaver.from": "从",
+  "screensaver.to": "到",
+  "screensaver.wake": "轻触唤醒"
 }

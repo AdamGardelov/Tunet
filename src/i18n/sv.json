@@ -1769,5 +1769,13 @@
   "plants.night": "Natt – räknas inte",
   "plants.temperature": "Temperatur",
   "plants.close": "Stäng",
-  "plants.details": "Visa detaljer för {name}"
+  "plants.details": "Visa detaljer för {name}",
+  "screensaver.title": "Vänteläge",
+  "screensaver.hint": "Visar klocka och väder när ingen rör skärmen. Tryck för att väcka.",
+  "screensaver.after": "Efter {minutes} min",
+  "screensaver.night": "Natt",
+  "screensaver.nightHint": "Dämpad under de här timmarna, utan väder.",
+  "screensaver.from": "Från",
+  "screensaver.to": "Till",
+  "screensaver.wake": "Tryck för att väcka"
 }

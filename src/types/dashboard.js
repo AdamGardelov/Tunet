@@ -33,6 +33,8 @@
  * @property {() => void} lockSettingsSession
  * @property {number} inactivityTimeout
  * @property {import('react').Dispatch<import('react').SetStateAction<number>>} setInactivityTimeout
+ * @property {{ enabled: boolean, afterMinutes: number, nightFrom: number, nightTo: number }} screensaver
+ * @property {(next: any) => void} setScreensaver
  * @property {string} bgMode
  * @property {import('react').Dispatch<import('react').SetStateAction<string>>} setBgMode
  * @property {string} bgColor

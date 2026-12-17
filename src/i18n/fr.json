@@ -1769,5 +1769,13 @@
   "plants.night": "Nuit – non compté",
   "plants.temperature": "Température",
   "plants.close": "Fermer",
-  "plants.details": "Afficher les détails de {name}"
+  "plants.details": "Afficher les détails de {name}",
+  "screensaver.title": "Économiseur d’écran",
+  "screensaver.hint": "Affiche l’heure et la météo quand personne ne touche l’écran. Touchez pour réveiller.",
+  "screensaver.after": "Après {minutes} min",
+  "screensaver.night": "Nuit",
+  "screensaver.nightHint": "Atténué pendant ces heures, sans la météo.",
+  "screensaver.from": "De",
+  "screensaver.to": "À",
+  "screensaver.wake": "Touchez pour réveiller"
 }

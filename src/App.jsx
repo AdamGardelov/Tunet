@@ -53,6 +53,7 @@ import {
 } from './hooks';
 
 import './styles/dashboard.css';
+import Screensaver from './components/ui/Screensaver';
 import {
   hasOAuthTokens,
   requestTokensFromOtherTabs,
@@ -900,6 +901,7 @@ export function AppContent({ showOnboarding, setShowOnboarding }) {
         cardConfig={modalManagerCardConfig}
         mediaTick={mediaTick}
       />
+      <Screensaver entities={entities} t={t} />
     </>
   );
 }
