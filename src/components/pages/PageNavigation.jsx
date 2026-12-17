@@ -257,7 +257,9 @@ export default function PageNavigation({
                 >
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <span className="w-full truncate text-center">{label}</span>
+                <span data-page-nav-label className="w-full truncate text-center">
+                  {label}
+                </span>
               </button>
             );
           })}

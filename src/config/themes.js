@@ -262,6 +262,7 @@ export const themes = {
       '--origami-card-shadow':
         '0 1px 2px rgba(80, 60, 40, 0.05), 0 4px 10px -4px rgba(80, 60, 40, 0.1)',
       '--origami-chip-bg': '#FFFFFF',
+      '--origami-icon-bg': 'rgba(138, 122, 100, 0.1)',
       '--origami-chip-shadow':
         '0 1px 2px rgba(80, 60, 40, 0.06), 0 2px 6px -2px rgba(80, 60, 40, 0.1)',
       '--selection-bg': 'rgba(141, 163, 153, 0.35)',
@@ -315,6 +316,7 @@ export const themes = {
         '0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 18px -6px rgba(0, 0, 0, 0.55)',
       '--origami-card-shadow': '0 1px 2px rgba(0, 0, 0, 0.3), 0 6px 14px -6px rgba(0, 0, 0, 0.5)',
       '--origami-chip-bg': 'rgba(229, 227, 221, 0.12)',
+      '--origami-icon-bg': 'rgba(229, 227, 221, 0.08)',
       '--origami-chip-shadow': '0 1px 2px rgba(0, 0, 0, 0.3), 0 3px 7px -3px rgba(0, 0, 0, 0.45)',
       '--selection-bg': 'rgba(141, 163, 153, 0.4)',
       '--selection-text': '#E5E3DD',
@@ -364,6 +366,7 @@ export const OPTIONAL_THEME_VARS = [
   '--selection-text',
   '--lit-strength',
   '--origami-nav-bg',
+  '--origami-icon-bg',
 ];
 
 /**
