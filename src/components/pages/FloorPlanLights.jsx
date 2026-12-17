@@ -91,6 +91,7 @@ function LampDot({ lamp, plan, selected, onSelect, t }) {
     >
       <span
         aria-hidden="true"
+        data-map-marker
         className="rounded-full transition-all duration-500"
         style={{
           width: selected ? 14 : 11,
@@ -144,6 +145,7 @@ function LampPin({ lamp, plan, selected, moving, dragging, onSelect, onDragStart
       aria-pressed={selected}
       aria-label={fill(t('lights.mapLamp'), { name, state })}
       title={name}
+      data-map-marker
       className={`absolute flex h-[2.125rem] w-[2.125rem] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border before:absolute before:-inset-2.5 before:rounded-full before:content-[''] ${dragging ? 'scale-110 cursor-grabbing' : 'transition-all duration-300 active:scale-90'} ${moving && !dragging ? 'cursor-grab' : ''} ${isUnavailable ? 'opacity-40' : ''}`}
       style={{
         left: pct(lamp.x, plan.width),

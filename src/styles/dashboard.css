@@ -662,8 +662,9 @@ html[data-density='spacious'] .touch-feedback h3 {
 
 /* ── Origami: warm paper cards that lift off the page with a soft shadow,
    no glass blur and no outlines. Colours come from the theme palette. ── */
-html[data-theme='origami'] .touch-feedback,
-html[data-theme='origami'] [style*='--card-bg'] {
+/* Lamp markers on the map keep their own ring, glow and selection. */
+html[data-theme='origami'] .touch-feedback:not([data-map-marker]),
+html[data-theme='origami'] [style*='--card-bg']:not([data-map-marker]) {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
   border-color: transparent !important;
