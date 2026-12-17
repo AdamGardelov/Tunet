@@ -54,6 +54,7 @@ import {
 
 import './styles/dashboard.css';
 import Screensaver from './components/ui/Screensaver';
+import HaHeaderHider from './components/ui/HaHeaderHider';
 import {
   hasOAuthTokens,
   requestTokensFromOtherTabs,
@@ -902,6 +903,7 @@ export function AppContent({ showOnboarding, setShowOnboarding }) {
         mediaTick={mediaTick}
       />
       <Screensaver entities={entities} t={t} />
+      <HaHeaderHider />
     </>
   );
 }

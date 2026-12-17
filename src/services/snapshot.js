@@ -12,6 +12,7 @@ import {
   normalizeScreensaver,
   readScreensaver,
 } from '../utils/screensaver';
+import { HIDE_HA_HEADER_STORAGE_KEY, readHideHaHeader } from '../utils/haChrome';
 
 const SNAPSHOT_VERSION = 1;
 
@@ -93,6 +94,7 @@ export function collectSnapshot() {
       cardBorderOpacity: readNumber('tunet_card_border_opacity', 5),
       inactivityTimeout: readNumber('tunet_inactivity_timeout', 60),
       screensaver: readScreensaver(),
+      hideHaHeader: readHideHaHeader(),
     },
   };
 }
@@ -176,6 +178,8 @@ export function applySnapshot(snapshot, contextSetters = {}) {
       SCREENSAVER_STORAGE_KEY,
       JSON.stringify(normalizeScreensaver(appearance.screensaver))
     );
+  if (typeof appearance.hideHaHeader === 'boolean')
+    localStorage.setItem(HIDE_HA_HEADER_STORAGE_KEY, String(appearance.hideHaHeader));
 
   // ── Update React contexts (if setters provided) ──
   const s = contextSetters;
@@ -227,6 +231,8 @@ export function applySnapshot(snapshot, contextSetters = {}) {
     s.setInactivityTimeout(appearance.inactivityTimeout);
   if (s.setScreensaver && appearance.screensaver && typeof appearance.screensaver === 'object')
     s.setScreensaver(appearance.screensaver);
+  if (s.setHideHaHeader && typeof appearance.hideHaHeader === 'boolean')
+    s.setHideHaHeader(appearance.hideHaHeader);
 }
 
 // ── validate ─────────────────────────────────────────────────────────

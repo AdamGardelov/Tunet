@@ -10,7 +10,9 @@ import {
   Plus,
   Check,
   EllipsisVertical,
+  Menu,
 } from '../../icons';
+import { isInsideHomeAssistant, openHaMenu, readHideHaHeader } from '../../utils/haChrome';
 
 function SettingsDropdown({
   onOpenSettings,
@@ -25,6 +27,8 @@ function SettingsDropdown({
   t,
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  // Read from the device each time the menu draws, so it needs no provider.
+  const showHaMenu = isInsideHomeAssistant() && readHideHaHeader();
   const dropdownRef = useRef(null);
   const isFloatingDone = Boolean(floating && isMobile && editMode && onToggleEdit);
 
@@ -125,6 +129,25 @@ function SettingsDropdown({
           data-testid="settings-dropdown-menu"
         >
           <div className="space-y-1">
+            {showHaMenu && (
+              <>
+                <button
+                  onClick={() => handleSelect(() => openHaMenu())}
+                  className="group flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-[var(--glass-bg-hover)]"
+                  aria-label={t('haHeader.openMenu')}
+                  role="menuitem"
+                  data-testid="settings-menu-ha"
+                >
+                  <div className="rounded-xl bg-[var(--glass-bg)] p-2 text-[var(--text-secondary)] transition-colors">
+                    <Menu className="h-4 w-4" />
+                  </div>
+                  <p className="text-sm font-bold text-[var(--text-primary)]">
+                    {t('haHeader.openMenu')}
+                  </p>
+                </button>
+                <div className="mx-2 my-1.5 h-px bg-[var(--glass-border)]" />
+              </>
+            )}
             {isMobile && onAddCard && (
               <button
                 onClick={() => handleSelect(onAddCard)}

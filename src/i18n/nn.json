@@ -1777,5 +1777,8 @@
   "screensaver.nightHint": "Dempa i desse timane, utan vêr.",
   "screensaver.from": "Frå",
   "screensaver.to": "Til",
-  "screensaver.wake": "Trykk for å vekkje"
+  "screensaver.wake": "Trykk for å vekkje",
+  "haHeader.title": "Gøym tittellinja til Home Assistant",
+  "haHeader.hint": "Gjev Tunet heile skjermen. Menyen til Home Assistant ligg då i ⋮-menyen.",
+  "haHeader.openMenu": "Home Assistant-menyen"
 }

@@ -1777,5 +1777,8 @@
   "screensaver.nightHint": "Atténué pendant ces heures, sans la météo.",
   "screensaver.from": "De",
   "screensaver.to": "À",
-  "screensaver.wake": "Touchez pour réveiller"
+  "screensaver.wake": "Touchez pour réveiller",
+  "haHeader.title": "Masquer la barre de titre de Home Assistant",
+  "haHeader.hint": "Tunet occupe tout l’écran. Le menu de Home Assistant se trouve alors dans le menu ⋮.",
+  "haHeader.openMenu": "Menu Home Assistant"
 }

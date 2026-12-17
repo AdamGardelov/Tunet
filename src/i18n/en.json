@@ -1777,5 +1777,8 @@
   "screensaver.nightHint": "Dimmed during these hours, without the weather.",
   "screensaver.from": "From",
   "screensaver.to": "To",
-  "screensaver.wake": "Tap to wake"
+  "screensaver.wake": "Tap to wake",
+  "haHeader.title": "Hide Home Assistant's title bar",
+  "haHeader.hint": "Gives Tunet the whole screen. Home Assistant's menu is then in the ⋮ menu.",
+  "haHeader.openMenu": "Home Assistant menu"
 }

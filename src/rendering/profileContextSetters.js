@@ -27,5 +27,6 @@ export function buildProfilesContextSetters({ page, layout, appearance, setLangu
     setCardBgColor: appearance.setCardBgColor,
     setInactivityTimeout: appearance.setInactivityTimeout,
     setScreensaver: appearance.setScreensaver,
+    setHideHaHeader: appearance.setHideHaHeader,
   };
 }

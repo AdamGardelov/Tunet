@@ -223,6 +223,7 @@ export default function PageNavigation({
       <nav
         aria-label={t('nav.pages')}
         data-testid="bottom-page-navigation"
+        data-page-nav="bottom"
         className="fixed inset-x-0 bottom-0 z-[70] border-t border-[var(--glass-border)] backdrop-blur-xl"
         style={{
           backgroundColor: 'color-mix(in srgb, var(--bg-primary) 88%, transparent)',
@@ -241,6 +242,7 @@ export default function PageNavigation({
                 type="button"
                 onClick={() => setActivePage(page.id)}
                 aria-current={isActive ? 'page' : undefined}
+                data-active={isActive ? 'true' : undefined}
                 className={`flex min-h-14 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 text-[11px] font-semibold transition-colors ${
                   isActive
                     ? 'text-[var(--accent-color)]'
@@ -248,6 +250,7 @@ export default function PageNavigation({
                 }`}
               >
                 <span
+                  data-page-nav-icon
                   className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
                     isActive ? 'bg-[var(--accent-bg)]' : ''
                   }`}

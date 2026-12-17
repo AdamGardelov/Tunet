@@ -267,6 +267,7 @@ export const themes = {
       '--selection-bg': 'rgba(141, 163, 153, 0.35)',
       '--selection-text': '#4F4C49',
       '--lit-strength': '62%',
+      '--origami-nav-bg': '#EFECE7',
     },
     darkColors: {
       '--bg-primary': '#181715',
@@ -318,6 +319,7 @@ export const themes = {
       '--selection-bg': 'rgba(141, 163, 153, 0.4)',
       '--selection-text': '#E5E3DD',
       '--lit-strength': '75%',
+      '--origami-nav-bg': '#22201E',
     },
   },
   flat: {
@@ -361,6 +363,7 @@ export const OPTIONAL_THEME_VARS = [
   '--selection-bg',
   '--selection-text',
   '--lit-strength',
+  '--origami-nav-bg',
 ];
 
 /**

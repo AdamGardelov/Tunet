@@ -112,7 +112,7 @@ export default function ModalOrchestrator({
   const onboardingSteps = buildOnboardingSteps(t);
 
   const { haUser } = useHomeAssistantMeta();
-  const { setScreensaver } = useConfig();
+  const { setScreensaver, setHideHaHeader } = useConfig();
   const profileContextSetters = buildProfilesContextSetters({
     page: {
       persistConfig,
@@ -145,6 +145,7 @@ export default function ModalOrchestrator({
       setCardBgColor,
       setInactivityTimeout,
       setScreensaver,
+      setHideHaHeader,
     },
     setLanguage,
   });

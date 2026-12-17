@@ -35,6 +35,8 @@
  * @property {import('react').Dispatch<import('react').SetStateAction<number>>} setInactivityTimeout
  * @property {{ enabled: boolean, afterMinutes: number, nightFrom: number, nightTo: number }} screensaver
  * @property {(next: any) => void} setScreensaver
+ * @property {boolean} hideHaHeader
+ * @property {(next: boolean) => void} setHideHaHeader
  * @property {string} bgMode
  * @property {import('react').Dispatch<import('react').SetStateAction<string>>} setBgMode
  * @property {string} bgColor
