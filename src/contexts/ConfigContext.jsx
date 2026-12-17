@@ -2,6 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { themes } from '../config/themes';
 import { DEFAULT_LANGUAGE, normalizeLanguage } from '../i18n';
 import { hashPin, verifyPin } from '../utils';
+import {
+  SCREENSAVER_STORAGE_KEY,
+  normalizeScreensaver,
+  readScreensaver,
+} from '../utils/screensaver';
 
 /** @typedef {import('../types/dashboard').ConfigContextValue} ConfigContextValue */
 /** @typedef {import('../types/dashboard').ConfigProviderProps} ConfigProviderProps */
@@ -111,6 +116,17 @@ export const ConfigProvider = ({ children }) => {
     }
     return 60;
   });
+
+  const [screensaver, setScreensaverState] = useState(readScreensaver);
+  const setScreensaver = useCallback((next) => {
+    setScreensaverState((prev) => {
+      const value = normalizeScreensaver(typeof next === 'function' ? next(prev) : next);
+      try {
+        localStorage.setItem(SCREENSAVER_STORAGE_KEY, JSON.stringify(value));
+      } catch {}
+      return value;
+    });
+  }, []);
 
   const [bgMode, setBgMode] = useState(() => {
     try {
@@ -597,6 +613,8 @@ export const ConfigProvider = ({ children }) => {
     lockSettingsSession,
     inactivityTimeout,
     setInactivityTimeout,
+    screensaver,
+    setScreensaver,
     bgMode,
     setBgMode,
     bgColor,
@@ -633,6 +651,8 @@ export const ConfigProvider = ({ children }) => {
     unlockSettingsLock,
     lockSettingsSession,
     inactivityTimeout,
+    screensaver,
+    setScreensaver,
     bgMode,
     bgColor,
     bgGradient,

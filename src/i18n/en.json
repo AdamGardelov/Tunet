@@ -1769,5 +1769,13 @@
   "plants.night": "Night – not counted",
   "plants.temperature": "Temperature",
   "plants.close": "Close",
-  "plants.details": "Show details for {name}"
+  "plants.details": "Show details for {name}",
+  "screensaver.title": "Screensaver",
+  "screensaver.hint": "Shows the clock and weather when nobody touches the screen. Tap to wake.",
+  "screensaver.after": "After {minutes} min",
+  "screensaver.night": "Night",
+  "screensaver.nightHint": "Dimmed during these hours, without the weather.",
+  "screensaver.from": "From",
+  "screensaver.to": "To",
+  "screensaver.wake": "Tap to wake"
 }

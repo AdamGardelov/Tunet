@@ -1769,5 +1769,13 @@
   "plants.night": "Nacht – zählt nicht",
   "plants.temperature": "Temperatur",
   "plants.close": "Schließen",
-  "plants.details": "Details zu {name} zeigen"
+  "plants.details": "Details zu {name} zeigen",
+  "screensaver.title": "Bildschirmschoner",
+  "screensaver.hint": "Zeigt Uhr und Wetter, wenn niemand den Bildschirm berührt. Tippen zum Aufwecken.",
+  "screensaver.after": "Nach {minutes} Min.",
+  "screensaver.night": "Nacht",
+  "screensaver.nightHint": "In diesen Stunden gedimmt, ohne Wetter.",
+  "screensaver.from": "Von",
+  "screensaver.to": "Bis",
+  "screensaver.wake": "Tippen zum Aufwecken"
 }

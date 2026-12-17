@@ -10,7 +10,7 @@ import {
   getEffectiveUnitMode,
 } from '../../utils';
 
-const getWeatherInfo = (condition, t) => {
+export const getWeatherInfo = (condition, t) => {
   const map = {
     'clear-night': { label: t?.('weather.condition.clearNight') || 'Clear', icon: 'clear-night' },
     cloudy: { label: t?.('weather.condition.cloudy') || 'Cloudy', icon: 'overcast' },

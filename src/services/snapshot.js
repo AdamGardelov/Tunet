@@ -7,6 +7,11 @@
  */
 
 import { DEFAULT_LANGUAGE, normalizeLanguage } from '../i18n';
+import {
+  SCREENSAVER_STORAGE_KEY,
+  normalizeScreensaver,
+  readScreensaver,
+} from '../utils/screensaver';
 
 const SNAPSHOT_VERSION = 1;
 
@@ -87,6 +92,7 @@ export function collectSnapshot() {
       cardTransparency: readNumber('tunet_card_transparency', 40),
       cardBorderOpacity: readNumber('tunet_card_border_opacity', 5),
       inactivityTimeout: readNumber('tunet_inactivity_timeout', 60),
+      screensaver: readScreensaver(),
     },
   };
 }
@@ -165,6 +171,11 @@ export function applySnapshot(snapshot, contextSetters = {}) {
     localStorage.setItem('tunet_card_border_opacity', String(appearance.cardBorderOpacity));
   if (appearance.inactivityTimeout !== undefined)
     localStorage.setItem('tunet_inactivity_timeout', String(appearance.inactivityTimeout));
+  if (appearance.screensaver && typeof appearance.screensaver === 'object')
+    localStorage.setItem(
+      SCREENSAVER_STORAGE_KEY,
+      JSON.stringify(normalizeScreensaver(appearance.screensaver))
+    );
 
   // ── Update React contexts (if setters provided) ──
   const s = contextSetters;
@@ -214,6 +225,8 @@ export function applySnapshot(snapshot, contextSetters = {}) {
     s.setCardBorderOpacity(appearance.cardBorderOpacity);
   if (s.setInactivityTimeout && appearance.inactivityTimeout !== undefined)
     s.setInactivityTimeout(appearance.inactivityTimeout);
+  if (s.setScreensaver && appearance.screensaver && typeof appearance.screensaver === 'object')
+    s.setScreensaver(appearance.screensaver);
 }
 
 // ── validate ─────────────────────────────────────────────────────────

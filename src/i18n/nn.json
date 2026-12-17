@@ -1769,5 +1769,13 @@
   "plants.night": "Natt – vert ikkje rekna",
   "plants.temperature": "Temperatur",
   "plants.close": "Lukk",
-  "plants.details": "Vis detaljar for {name}"
+  "plants.details": "Vis detaljar for {name}",
+  "screensaver.title": "Ventemodus",
+  "screensaver.hint": "Viser klokke og vêr når ingen rører skjermen. Trykk for å vekkje.",
+  "screensaver.after": "Etter {minutes} min",
+  "screensaver.night": "Natt",
+  "screensaver.nightHint": "Dempa i desse timane, utan vêr.",
+  "screensaver.from": "Frå",
+  "screensaver.to": "Til",
+  "screensaver.wake": "Trykk for å vekkje"
 }
