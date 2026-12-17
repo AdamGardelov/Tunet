@@ -7,6 +7,7 @@ import {
   normalizeScreensaver,
   readScreensaver,
 } from '../utils/screensaver';
+import { HIDE_HA_HEADER_STORAGE_KEY, readHideHaHeader } from '../utils/haChrome';
 
 /** @typedef {import('../types/dashboard').ConfigContextValue} ConfigContextValue */
 /** @typedef {import('../types/dashboard').ConfigProviderProps} ConfigProviderProps */
@@ -144,6 +145,15 @@ export const ConfigProvider = ({ children }) => {
       } catch {}
       return value;
     });
+  }, []);
+
+  const [hideHaHeader, setHideHaHeaderState] = useState(readHideHaHeader);
+  const setHideHaHeader = useCallback((next) => {
+    const value = Boolean(next);
+    setHideHaHeaderState(value);
+    try {
+      localStorage.setItem(HIDE_HA_HEADER_STORAGE_KEY, String(value));
+    } catch {}
   }, []);
 
   const [bgMode, setBgMode] = useState(() => {
@@ -638,6 +648,8 @@ export const ConfigProvider = ({ children }) => {
     setInactivityTimeout,
     screensaver,
     setScreensaver,
+    hideHaHeader,
+    setHideHaHeader,
     bgMode,
     setBgMode,
     bgColor,
@@ -676,6 +688,8 @@ export const ConfigProvider = ({ children }) => {
     inactivityTimeout,
     screensaver,
     setScreensaver,
+    hideHaHeader,
+    setHideHaHeader,
     bgMode,
     bgColor,
     bgGradient,

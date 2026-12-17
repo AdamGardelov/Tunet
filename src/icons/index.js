@@ -75,6 +75,8 @@ export {
   Droplets,
   Sun,
   Moon,
+  PanelTop,
+  Menu,
   Cloud,
   CloudRain,
   Power,

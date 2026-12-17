@@ -1777,5 +1777,8 @@
   "screensaver.nightHint": "In diesen Stunden gedimmt, ohne Wetter.",
   "screensaver.from": "Von",
   "screensaver.to": "Bis",
-  "screensaver.wake": "Tippen zum Aufwecken"
+  "screensaver.wake": "Tippen zum Aufwecken",
+  "haHeader.title": "Titelleiste von Home Assistant ausblenden",
+  "haHeader.hint": "Tunet bekommt den ganzen Bildschirm. Das Menü von Home Assistant ist dann im ⋮-Menü.",
+  "haHeader.openMenu": "Home-Assistant-Menü"
 }

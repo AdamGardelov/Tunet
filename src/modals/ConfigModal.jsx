@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import ModernDropdown from '../components/ui/ModernDropdown';
 import M3Slider from '../components/ui/M3Slider';
 import ScreensaverSettings from '../components/ui/ScreensaverSettings';
+import HaHeaderSetting from '../components/ui/HaHeaderSetting';
 import AccessibleModalShell from '../components/ui/AccessibleModalShell';
 import { GRADIENT_PRESETS } from '../contexts/ConfigContext';
 import { hasOAuthTokens } from '../services/oauthStorage';
@@ -1345,6 +1346,7 @@ export default function ConfigModal({
               )}
             </div>
             <ScreensaverSettings t={t} />
+            <HaHeaderSetting t={t} />
           </div>
         </div>
       </div>

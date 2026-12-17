@@ -1777,5 +1777,8 @@
   "screensaver.nightHint": "Dämpad under de här timmarna, utan väder.",
   "screensaver.from": "Från",
   "screensaver.to": "Till",
-  "screensaver.wake": "Tryck för att väcka"
+  "screensaver.wake": "Tryck för att väcka",
+  "haHeader.title": "Dölj Home Assistants rubrikrad",
+  "haHeader.hint": "Ger Tunet hela skärmen. Home Assistants meny finns då i ⋮-menyn.",
+  "haHeader.openMenu": "Home Assistant-menyn"
 }

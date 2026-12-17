@@ -1777,5 +1777,8 @@
   "screensaver.nightHint": "Atenuado durante estas horas, sin el tiempo.",
   "screensaver.from": "Desde",
   "screensaver.to": "Hasta",
-  "screensaver.wake": "Toca para activar"
+  "screensaver.wake": "Toca para activar",
+  "haHeader.title": "Ocultar la barra de título de Home Assistant",
+  "haHeader.hint": "Tunet ocupa toda la pantalla. El menú de Home Assistant queda en el menú ⋮.",
+  "haHeader.openMenu": "Menú de Home Assistant"
 }

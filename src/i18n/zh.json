@@ -1613,5 +1613,8 @@
   "screensaver.nightHint": "在这些时段调暗，不显示天气。",
   "screensaver.from": "从",
   "screensaver.to": "到",
-  "screensaver.wake": "轻触唤醒"
+  "screensaver.wake": "轻触唤醒",
+  "haHeader.title": "隐藏 Home Assistant 标题栏",
+  "haHeader.hint": "让 Tunet 占满整个屏幕。Home Assistant 菜单将位于 ⋮ 菜单中。",
+  "haHeader.openMenu": "Home Assistant 菜单"
 }
