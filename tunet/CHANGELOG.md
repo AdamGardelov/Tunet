@@ -1,5 +1,6 @@
 # Changelog
 
-## 1.23.0-adam.173
+## 1.23.0-adam.174
 
-- Tunet now comes as a finished image instead of being built in Home Assistant.
+- The app's icon, notes and guide show in Home Assistant again after the move to the new repository.
+

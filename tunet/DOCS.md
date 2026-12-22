@@ -37,20 +37,8 @@ real-time entity updates, and drag-and-drop customisation.
 ### If update is not shown yet
 
 - Open your add-on repository settings and click **Reload**.
-- Ensure you are using the latest repository branch/revision.
+- The image is private: check that the `ghcr.io` login under **Registries** is still valid.
 - Check add-on logs after restart.
-
-### Add-on shows new version but UI still looks old
-
-- Symptom: Home Assistant reports a newer add-on version, but the dashboard still shows an older app build.
-- Cause: stale cached image layers from previous builds can keep old frontend assets.
-- Fix:
-  1.  Update to the latest add-on release.
-  2.  Stop the add-on.
-  3.  Use **Rebuild** once, then start again.
-  4.  Hard-refresh browser (`Ctrl+Shift+R`).
-
-Tunet add-on builds are now version-resolved from release tags before falling back to `main`, which prevents this mismatch in normal updates.
 
 ## Troubleshooting
 
@@ -74,7 +62,3 @@ Tunet add-on builds are now version-resolved from release tags before falling ba
 
 - Ensure the WebSocket connection is active (green status bar at the top).
 - Some entities may have slow update intervals — this is normal.
-
-## Support
-
-Report issues at <https://github.com/oyvhov/Tunet/issues>.
