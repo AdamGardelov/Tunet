@@ -1,0 +1,29 @@
+name: 'Tunet Hardened'
+description: 'Hardened Tunet dashboard for Home Assistant'
+version: "1.23.0-adam.173"
+slug: 'tunet'
+url: 'https://github.com/AdamGardelov/Tunet'
+init: false
+startup: application
+arch:
+  - aarch64
+image: 'ghcr.io/adamgardelov/tunet-{arch}'
+homeassistant_api: true
+auth_api: true
+ingress: true
+ingress_port: 3002
+panel_icon: 'mdi:view-dashboard-variant'
+panel_title: 'Tunet'
+panel_admin: false
+ports:
+  3002/tcp: null
+ports_description:
+  3002/tcp: 'Tunet Web Interface (not needed when using Ingress)'
+options:
+  data_encryption_mode: 'off'
+  data_encryption_key: ''
+  data_encryption_salt: ''
+schema:
+  data_encryption_mode: 'list(off|dual|enc_only)?'
+  data_encryption_key: 'password?'
+  data_encryption_salt: 'password?'
