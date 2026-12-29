@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.23.0-adam.176
+## 1.23.0-adam.177
 
-- Vacuum: every water level has its own name, and smart and per-room settings are shown on models that keep them apart from the cleaning mode.
+- Vacuum: note that you filled the clean water or emptied the dirty water with one tap, also before the dock asks for it.
 
