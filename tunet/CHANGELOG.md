@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.23.0-adam.179
+## 1.23.0-adam.180
 
-- Vacuum: the room being cleaned is found by its link in Home Assistant, so the right one lights up also when the Roborock app calls it something else.
+- Lights: a lamp on a smart plug counts as a lamp of its room, so the room's switch and "turn off all" include it. Camera floodlights are still left alone.
 
